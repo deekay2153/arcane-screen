@@ -128,7 +128,14 @@ class Screen:
         if r.status_code == 401:
             Screen._refused[self.host] = True
             raise ScreenError("The screen refused the Hikvision username or password")
-        return r.status_code < 300
+        if r.status_code < 300:
+            return True
+        # Newer firmware (seen on a DS-KH9310, 2.2.88) accepts the login but no longer offers this switch: ADB is
+        # turned on in the screen's own Developer options instead. The login worked, so carry on and use ADB.
+        if "notsupport" in (r.text or "").lower():
+            _LOGGER.debug("ISAPI adb switch not supported on %s, relying on ADB being on already", self.host)
+            return True
+        return False
 
     # ---------------------------------------------------------------- ADB
     async def _signer(self):
@@ -167,8 +174,9 @@ class Screen:
                     await asyncio.sleep(3)
                     continue
                 raise ScreenError(
-                    "Couldn't reach ADB on the screen. On a Hikvision station check the admin login; on other "
-                    "screens turn on network ADB (and accept the 'Allow USB debugging' prompt once)"
+                    "Couldn't reach ADB on the screen. On a Hikvision station check the admin login (on newer firmware, "
+                    "turn ADB on in the screen's Developer options); on other screens turn on network ADB (and accept "
+                    "the 'Allow USB debugging' prompt once)"
                 ) from err
         raise ScreenError("Couldn't reach ADB on the screen")
 

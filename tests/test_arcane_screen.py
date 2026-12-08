@@ -255,6 +255,20 @@ async def test_hik_login_refused_once(hass: HomeAssistant) -> None:
     Screen._refused.pop("10.0.0.7", None)
 
 
+async def test_hik_adb_switch_not_supported(hass: HomeAssistant) -> None:
+    """Newer firmware accepts the login but answers notSupport: setup carries on with ADB (issue #5)."""
+    from custom_components.arcane_screen.device import Screen
+
+    screen = Screen(hass, "10.0.0.5", 5555, "admin", "pw")
+    body = '{"statusCode":4,"statusString":"Invalid Operation","subStatusCode":"notSupport"}'
+    put = AsyncMock(return_value=type("R", (), {"status_code": 400, "text": body})())
+    with patch("httpx.AsyncClient.put", put):
+        assert await screen.hik_adb_on() is True
+    other = AsyncMock(return_value=type("R", (), {"status_code": 400, "text": '{"subStatusCode":"badParameters"}'})())
+    with patch("httpx.AsyncClient.put", other):
+        assert await screen.hik_adb_on() is False
+
+
 async def test_old_android_refused(hass: HomeAssistant) -> None:
     """Screens older than Android 6 get a plain message before anything is uploaded (issue #2)."""
     from custom_components.arcane_screen.device import Screen, ScreenError
