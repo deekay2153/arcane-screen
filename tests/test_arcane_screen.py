@@ -72,6 +72,21 @@ async def test_build_and_show(hass: HomeAssistant, no_screen) -> None:
     assert hass.states.get("sensor.hall_screen_dashboard") is not None
 
 
+async def test_main_screen_limits(hass: HomeAssistant, no_screen) -> None:
+    entry = await _setup(
+        hass,
+        {
+            "chips": [f"sensor.test_{i}" for i in range(10)],
+            "buttons": ["input_boolean.lamp"] * 8,
+        },
+    )
+    mgr = hass.data[DOMAIN][entry.entry_id]
+    assert len(mgr.chips) == 8
+    assert len(mgr.buttons) == 6
+    assert len(mgr.build()["chips"]) == 8
+    assert len(mgr.build()["buttons"]) == 6
+
+
 async def test_call_hides_and_returns(hass: HomeAssistant, no_screen) -> None:
     entry = await _setup(hass, {"call_entity": "sensor.call"})
     mgr = hass.data[DOMAIN][entry.entry_id]
@@ -208,6 +223,7 @@ async def test_static_page(hass: HomeAssistant, hass_client_no_auth, no_screen) 
     r = await client.get("/arcane_screen_static/screen.html")
     body = await r.text()
     assert r.status == 200 and "EventSource" in body and 'id="pageExit"' in body
+    assert 'data-page-nav="prev"' in body and 'data-page-nav="next"' in body
 
 
 async def test_config_flow_android(hass: HomeAssistant, no_screen) -> None:

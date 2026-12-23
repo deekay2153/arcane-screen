@@ -128,11 +128,11 @@ class ScreenManager:
 
     @property
     def chips(self) -> list[str]:
-        return list(self.opts.get(OPT_CHIPS, []))
+        return list(self.opts.get(OPT_CHIPS, []))[:MAX_CHIPS]
 
     @property
     def buttons(self) -> list[str]:
-        return list(self.opts.get(OPT_BUTTONS, []))
+        return list(self.opts.get(OPT_BUTTONS, []))[:MAX_BUTTONS]
 
     @property
     def pages(self) -> list[dict[str, Any]]:

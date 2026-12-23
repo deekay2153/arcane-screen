@@ -57,8 +57,8 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Weather | Any weather entity. Shows now, the next 6 hours, and the week. |
 | Hourly weather | Optional. Some providers (for example the Australian BOM integration) keep the hourly forecast on a separate weather entity: pick it here, or the hourly row stays empty. |
 | Calendars | One or more calendars for "Up next" (next 7 days). |
-| Chips | Any number of entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
-| Big buttons | Any number of entities from any domain, shown in place of the week forecast. Main screen buttons use a fixed seven-column layout. |
+| Chips | Up to 8 entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
+| Big buttons | Up to 6 entities from any domain, shown in place of the week forecast. The Main screen uses its fixed two-column layout. |
 | Show big buttons only while… | Optional on/off entity, for example a "babysitter mode" helper, so the buttons only appear when you want them. |
 | Intercom call entity | Optional. While its state isn't idle/off, the dashboard steps aside, and it comes back 5 seconds after the call ends. For Hikvision, use a call-state sensor from a Hikvision intercom integration. |
 | 24-hour clock | |
@@ -73,7 +73,7 @@ To copy settings between screens, open **Export / import configuration** in the 
 
 ### Pages
 
-Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens a clean screen of its own (back arrow top left, exit button top right; it also goes back to the dashboard by itself after 90 seconds without a tap). For each page you choose:
+Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens a clean screen of its own. Use the previous / next arrows in the top right or swipe across the page content to move between pages without returning to the Main screen. The back arrow returns to Main; the exit button closes the dashboard. It also goes back to Main by itself after 90 seconds without a tap. For each page you choose:
 
 | Option | What it does |
 |---|---|

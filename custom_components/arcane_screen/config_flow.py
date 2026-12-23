@@ -215,6 +215,11 @@ class ArcaneScreenOptions(OptionsFlow):
                 # Older releases exposed row controls on the main screen. Those controls are now page-only.
                 for legacy_key in ("button_rows", "button_row_headers", "tile_rows", "tile_row_headers"):
                     imported.pop(legacy_key, None)
+                for key, limit in ((OPT_CHIPS, MAX_CHIPS), (OPT_BUTTONS, MAX_BUTTONS)):
+                    if key in imported:
+                        if not isinstance(imported[key], list):
+                            raise ValueError
+                        imported[key] = imported[key][:limit]
                 if OPT_PAGES in imported and (not isinstance(imported[OPT_PAGES], list) or len(imported[OPT_PAGES]) > MAX_PAGES):
                     raise ValueError
                 if "script_data" in imported and not isinstance(imported["script_data"], dict):

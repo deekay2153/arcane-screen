@@ -134,7 +134,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 /* ---------- a page: a clean full screen of its own buttons and tiles ---------- */
 #page { position: absolute; inset: 0; z-index: 15; box-sizing: border-box; padding: 30px 44px 30px; display: flex; flex-direction: column; gap: 14px;
         background-color: var(--base); background-repeat: no-repeat; background-size: 1024px 600px;
-        background-image: linear-gradient(var(--veil), var(--veil)), var(--wall); will-change: opacity; }
+        background-image: linear-gradient(var(--veil), var(--veil)), var(--wall); will-change: opacity; touch-action: pan-y; }
 .pgh { display: flex; align-items: center; gap: 16px; height: 46px; flex: none; }
 .pgh .pgt { flex: 1 1 auto; display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; letter-spacing: -.5px; min-width: 0; }
 .pgh .pgt b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -302,6 +302,8 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
       <div class="rb glass pill" data-back="1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></div>
       <div class="pgt"><span class="pgi"></span><b></b></div>
       <div class="pgc" id="pgClock"></div>
+      <div class="rb glass pill" data-page-nav="prev" aria-label="Previous page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></div>
+      <div class="rb glass pill" data-page-nav="next" aria-label="Next page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
       <div class="rb glass pill" id="pageExit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></div>
     </div>
     <div class="pgbody" id="pgBody"></div>
@@ -595,14 +597,9 @@ function renderButtons(list) {
   el('weekCard').classList.toggle('hidden', on || !(CUR && CUR.daily && CUR.daily.length));
   if (!on) return;
   el('btnGrid').classList.toggle('many', list.length > 4);
-  var at = 0, rows = '';
-  while (at < list.length) {
-    rows += '<div class="btnline" style="grid-template-columns:repeat(7,minmax(0,1fr))">' + list.slice(at, at + 7).map(function (b) {
-      return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>';
-    }).join('') + '</div>';
-    at += 7;
-  }
-  el('btnGrid').innerHTML = rows;
+  el('btnGrid').innerHTML = list.map(function (b) {
+    return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>';
+  }).join('');
 }
 // ---------- pages: the row above the chips, and the screen each one opens ----------
 var PAGE = -1, pageTimer = null;
@@ -653,6 +650,11 @@ function openPage(n) {
   glassify();
   if (box.animate) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
   pageIdle();
+}
+function movePage(delta) {
+  var pages = CUR && CUR.pages || [];
+  if (PAGE < 0 || !pages.length) return;
+  openPage((PAGE + delta + pages.length) % pages.length);
 }
 function closePage() { PAGE = -1; clearTimeout(pageTimer); el('page').classList.add('hidden'); }
 // A wall screen should find its way home: back to the dashboard after 90 s without a tap.
@@ -806,8 +808,10 @@ function exitToHome(b) {
 }
 
 // ---------- taps ----------
+var suppressPageClick = false;
 el('root').addEventListener('click', function (e) {
   var t = e.target;
+  if (suppressPageClick) { suppressPageClick = false; e.preventDefault(); return; }
   if (t.closest('#banner')) { hideBanner(); return; }
   if (t.closest('#welcome')) { renderWelcome(null); if (ACT) send({ kind: 'welcome' }).catch(function () {}); return; }
   pageIdle();
@@ -822,6 +826,8 @@ el('root').addEventListener('click', function (e) {
     return;
   }
   if (t.closest('[data-back]')) { closePage(); return; }
+  var pageNav = t.closest('[data-page-nav]');
+  if (pageNav) { movePage(pageNav.getAttribute('data-page-nav') === 'next' ? 1 : -1); return; }
   var pg = t.closest('[data-page]');
   if (pg) { openPage(+pg.getAttribute('data-page')); return; }
   var exitButton = t.closest('#exit, #pageExit');
@@ -836,10 +842,25 @@ el('root').addEventListener('click', function (e) {
     openPop(p.getAttribute('data-pop'));
   }
 });
+var pageSwipe = null;
+el('page').addEventListener('pointerdown', function (e) {
+  if (PAGE >= 0 && e.target.closest('#pgBody')) pageSwipe = { x: e.clientX, y: e.clientY };
+});
+el('page').addEventListener('pointerup', function (e) {
+  if (!pageSwipe) return;
+  var dx = e.clientX - pageSwipe.x, dy = e.clientY - pageSwipe.y;
+  pageSwipe = null;
+  if (Math.abs(dx) >= 70 && Math.abs(dy) < 90) {
+    suppressPageClick = true;
+    movePage(dx < 0 ? 1 : -1);
+    setTimeout(function () { suppressPageClick = false; }, 250);
+  }
+});
+el('page').addEventListener('pointercancel', function () { pageSwipe = null; });
 // Finger down: a highlight straight away; a popout is laid out while the finger is still on the glass.
 var pressed = null, coolTimer = null, holdTimer = null;
 el('root').addEventListener('pointerdown', function (e) {
-  var hit = e.target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], #exit, #pageExit, .act, [data-wall]');
+  var hit = e.target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], [data-page-nav], #exit, #pageExit, .act, [data-wall]');
   if (!hit) return;
   pressed = hit;
   var fx = el('tapfx'), r = hit.getBoundingClientRect(), s = fx.style;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3.8
+
+- Added previous / next controls and horizontal swipe navigation between pages.
+
+## 0.1.3.7
+
+- Restored the Main screen limits to 8 chips and 6 big buttons, with its fixed two-column button layout. Page count and per-page content stay independent.
+
 ## 0.1.3.6
 
 - Added the main screen's exit control to every page.
