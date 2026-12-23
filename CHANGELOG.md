@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4.2
+
+- Moved the PiPup Android notification enable / block control into each screen's options. It applies through ADB when the screen starts or its options are reloaded.
+- The option controls all PiPup notification channels; the Android settings service remains available for channel-specific controls.
+
+## 0.1.4.1
+
+- Added `arcane_screen.set_pipup_notifications` to enable or block PiPup's Android notifications through ADB.
+- This uses Android's package-level notification AppOp, so it affects all PiPup notification channels.
+
 ## 0.1.4.0
 
 - Added `arcane_screen.open_pipup_notification_settings`, which uses ADB to open PiPup's Android notification settings so its notification sound can be changed on the device.

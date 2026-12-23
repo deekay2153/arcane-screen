@@ -58,6 +58,7 @@ from .const import (
     ENTRANCE_CLASSES,
     OPT_HEIGHT,
     OPT_RESTART_TIME,
+    OPT_PIPUP_NOTIFICATIONS,
     OPT_RETURN_MIN,
     OPT_WEATHER,
     OPT_WEATHER_HOURLY,
@@ -168,6 +169,10 @@ class ScreenManager:
 
     # ------------------------------------------------------------------ life cycle
     async def async_start(self) -> None:
+        try:
+            await self.screen.set_pipup_notifications(self.opts.get(OPT_PIPUP_NOTIFICATIONS, True))
+        except ScreenError as err:
+            _LOGGER.warning("%s: couldn't apply PiPup notification setting over ADB: %s", self.entry.title, err)
         saved = await self._store.async_load()
         if isinstance(saved, dict):
             self.notices = {k: v for k, v in saved.items() if isinstance(v, dict)}

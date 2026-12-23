@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.4.0"
+VERSION = "0.1.4.2"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -35,6 +35,7 @@ OPT_BUTTONS = "buttons"
 OPT_BUTTONS_WHEN = "buttons_when"   # optional on/off entity: buttons only while it is on (e.g. babysitter mode)
 OPT_CALL = "call_entity"            # optional entity that is busy while the intercom is ringing / in a call
 OPT_RESTART_TIME = "restart_time"
+OPT_PIPUP_NOTIFICATIONS = "pipup_notifications"
 OPT_RETURN_MIN = "return_minutes"
 OPT_CLOCK_24 = "clock_24h"
 OPT_OPEN_ENTRANCES = "open_entrances"  # let chips open gates / garage doors / doors (off by default)

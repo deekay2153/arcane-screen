@@ -212,6 +212,11 @@ class Screen:
             f"--es android.provider.extra.APP_PACKAGE {PIPUP_PACKAGE}"
         )
 
+    async def set_pipup_notifications(self, enabled: bool) -> None:
+        """Enable or block PiPup's Android notifications through AppOps."""
+        mode = "allow" if enabled else "ignore"
+        await self.adb(f"cmd appops set {PIPUP_PACKAGE} POST_NOTIFICATION {mode}")
+
     async def pipup_installed_version(self) -> str | None:
         (out,) = await self.adb(f"dumpsys package {PIPUP_PACKAGE} | grep versionName")
         out = out.strip()
