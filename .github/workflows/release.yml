@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - custom_components/arcane_screen/manifest.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create release for manifest version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          MANIFEST: custom_components/arcane_screen/manifest.json
+        run: |
+          set -euo pipefail
+
+          version="$(jq -er '.version | strings | select(length > 0)' "$MANIFEST")"
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
+            previous_version="$(git show "${EVENT_BEFORE}:${MANIFEST}" | jq -er '.version | strings | select(length > 0)')"
+            if [[ "$version" == "$previous_version" ]]; then
+              echo "Manifest version is unchanged ($version); no release is needed."
+              exit 0
+            fi
+          fi
+
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $version already exists."
+            exit 0
+          fi
+
+          gh release create "$version" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Arcane Screen $version" \
+            --generate-notes
