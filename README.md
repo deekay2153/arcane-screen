@@ -89,7 +89,7 @@ Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens
 
 The same rules as the chips apply: locks and alarms stay view-only, and gates, garage doors and doors only get Open/Close if that option is on.
 
-The **Customize main and page buttons** option lists the Main screen and page buttons together. Select a button, enter a label such as “Sweep upstairs,” and choose an icon from the expanded list. Leave its name empty and choose **Default** to restore the entity's normal display. The **Customize page entities and sensors** option does the same for tiles on pages. These only change how items look; their actions and script data stay the same.
+The **Customize main chips** option lets you set the displayed name and icon for each chip along the bottom of the Main screen. The **Customize main and page buttons** option lists big buttons together. Select an item, enter a label such as “Sweep upstairs,” and choose an icon from the expanded list. Leave its name empty and choose **Default** to restore the entity's normal display. The **Customize page entities and sensors** option does the same for tiles on pages. These only change how items look; their actions and script data stay the same.
 
 ### Button rows and script data
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.9
+
+- Added UI customization for Main screen chip names and icons.
+
 ## 0.1.5.8
 
 - Changed page entities and sensors to compact name / state rows, with a per-page default of 2 or 4 entities per row.

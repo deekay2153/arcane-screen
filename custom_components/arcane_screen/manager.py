@@ -458,7 +458,14 @@ class ScreenManager:
             "clock24": bool(self.opts.get(OPT_CLOCK_24, False)),
             "events": self._events,
             "events_more": self._events_more,
-            "chips": [chip_for(self.hass.states.get(e), e, i, bool(self.opts.get(OPT_OPEN_ENTRANCES, False))) for i, e in enumerate(self.chips)],
+            "chips": [
+                chip_for(
+                    self.hass.states.get(e), e, i, bool(self.opts.get(OPT_OPEN_ENTRANCES, False)),
+                    (self.opts.get(OPT_CHIP_NAMES) or [])[i] if i < len(self.opts.get(OPT_CHIP_NAMES) or []) else "",
+                    (self.opts.get(OPT_CHIP_ICONS) or [])[i] if i < len(self.opts.get(OPT_CHIP_ICONS) or []) else "",
+                    replace_text=True,
+                ) for i, e in enumerate(self.chips)
+            ],
         }
         if wx := self._weather():
             data.update(wx)
@@ -769,7 +776,7 @@ async def call_action(hass: HomeAssistant, eid: str, act: str, data: dict[str, A
         await hass.services.async_call(domain, SERVICES[act], data or {"entity_id": eid}, blocking=False)
 
 
-def chip_for(st: State | None, eid: str, i: int, entrances: bool = False, name_override: str = "", icon_override: str = "") -> dict[str, Any]:
+def chip_for(st: State | None, eid: str, i: int, entrances: bool = False, name_override: str = "", icon_override: str = "", replace_text: bool = False) -> dict[str, Any]:
     domain = eid.split(".")[0]
     if st is None:
         return {"i": i, "name": eid, "icon": "dot", "text": "–", "tone": "off", "state": "missing"}
@@ -843,7 +850,7 @@ def chip_for(st: State | None, eid: str, i: int, entrances: bool = False, name_o
     if off:
         chip["tone"] = "off"
     if name_override.strip():
-        if chip["text"] == chip["name"]:
+        if replace_text or chip["text"] == chip["name"]:
             chip["text"] = _short(name_override.strip())
         chip["name"] = _short(name_override.strip())
     if icon_override:

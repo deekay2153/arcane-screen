@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.8"
+VERSION = "0.1.5.9"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -32,6 +32,8 @@ OPT_WEATHER_HOURLY = "weather_hourly"  # optional: some providers (BOM) keep hou
 OPT_CALENDARS = "calendars"
 OPT_CAMERAS = "cameras"
 OPT_CHIPS = "chips"
+OPT_CHIP_NAMES = "chip_names"
+OPT_CHIP_ICONS = "chip_icons"
 OPT_BUTTONS = "buttons"
 OPT_BUTTON_NAMES = "button_names"
 OPT_BUTTON_ICONS = "button_icons"

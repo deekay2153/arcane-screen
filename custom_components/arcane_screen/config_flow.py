@@ -47,6 +47,8 @@ from .const import (
     OPT_CAMERAS,
     OPT_CALL,
     OPT_CHIPS,
+    OPT_CHIP_NAMES,
+    OPT_CHIP_ICONS,
     OPT_CLOCK_24,
     OPT_OPEN_ENTRANCES,
     OPT_HEIGHT,
@@ -195,6 +197,8 @@ class ArcaneScreenOptions(OptionsFlow):
         menu_options = ["main", "pages", "copy_config"]
         if self._button_targets():
             menu_options.insert(2, "button_display")
+        if self.config_entry.options.get(OPT_CHIPS):
+            menu_options.insert(2, "chip_display")
         if any(page.get("tiles") for page in self._pages()):
             menu_options.insert(3 if self._button_targets() else 2, "tile_display")
         if self._script_entities():
@@ -532,6 +536,55 @@ class ArcaneScreenOptions(OptionsFlow):
             description_placeholders={"button": button_label},
         )
 
+    async def async_step_chip_display(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        chips = list(self.config_entry.options.get(OPT_CHIPS, []) or [])
+        if user_input is not None:
+            try:
+                index = int(user_input["chip"])
+                if not 0 <= index < len(chips):
+                    raise ValueError
+            except (KeyError, ValueError):
+                return await self.async_step_init()
+            self._tile_target = (-1, index)
+            return await self.async_step_chip_display_edit()
+        targets = []
+        for i, entity_id in enumerate(chips):
+            state = self.hass.states.get(entity_id)
+            targets.append(selector.SelectOptionDict(value=str(i), label=f"{i + 1}. {state.name if state else entity_id}"))
+        return self.async_show_form(step_id="chip_display", data_schema=vol.Schema({
+            vol.Required("chip"): selector.SelectSelector(selector.SelectSelectorConfig(options=targets, mode=selector.SelectSelectorMode.LIST)),
+        }))
+
+    async def async_step_chip_display_edit(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self._tile_target is None or self._tile_target[0] != -1:
+            return await self.async_step_init()
+        _, index = self._tile_target
+        options = dict(self.config_entry.options)
+        chips = list(options.get(OPT_CHIPS, []) or [])
+        if not 0 <= index < len(chips):
+            return await self.async_step_chip_display()
+        names = list(options.get(OPT_CHIP_NAMES, []) or [])
+        icons = list(options.get(OPT_CHIP_ICONS, []) or [])
+        current_name = names[index] if index < len(names) else ""
+        current_icon = icons[index] if index < len(icons) else ""
+        state = self.hass.states.get(chips[index])
+        label = state.name if state else chips[index]
+        if user_input is not None:
+            while len(names) <= index: names.append("")
+            while len(icons) <= index: icons.append("")
+            names[index] = str(user_input.get("name") or "").strip()
+            icons[index] = str(user_input.get("icon") or "")
+            options[OPT_CHIP_NAMES] = names
+            options[OPT_CHIP_ICONS] = icons
+            self._tile_target = None
+            return self.async_create_entry(data=options)
+        icon_options = [selector.SelectOptionDict(value="", label="Default")]
+        icon_options.extend(selector.SelectOptionDict(value=icon, label=icon) for icon in BUTTON_ICONS)
+        return self.async_show_form(step_id="chip_display_edit", data_schema=vol.Schema({
+            vol.Optional("name", default=current_name): str,
+            vol.Optional("icon", default=current_icon): selector.SelectSelector(selector.SelectSelectorConfig(options=icon_options)),
+        }), description_placeholders={"chip": label})
+
     def _tile_targets(self) -> list[selector.SelectOptionDict]:
         targets = []
         for page_i, page in enumerate(self._pages()):
@@ -636,6 +689,8 @@ class ArcaneScreenOptions(OptionsFlow):
                     or any(not isinstance(eid, str) or not eid.startswith("camera.") for eid in imported[OPT_CAMERAS])
                 ):
                     raise ValueError
+                for key in (OPT_CHIP_NAMES, OPT_CHIP_ICONS):
+                    imported[key] = _parse_button_overrides(imported.get(key, []), len(imported.get(OPT_CHIPS, [])), icons=key == OPT_CHIP_ICONS)
                 imported[OPT_BUTTON_NAMES] = _parse_button_overrides(
                     imported.get(OPT_BUTTON_NAMES, []), len(imported.get(OPT_BUTTONS, []))
                 )
@@ -797,6 +852,12 @@ class ArcaneScreenOptions(OptionsFlow):
                     button_icons = _parse_button_overrides(
                         self.config_entry.options.get(OPT_BUTTON_ICONS, []), len(user_input.get(OPT_BUTTONS, [])), icons=True
                     )
+                    chip_names = _parse_button_overrides(
+                        self.config_entry.options.get(OPT_CHIP_NAMES, []), len(user_input.get(OPT_CHIPS, []))
+                    )
+                    chip_icons = _parse_button_overrides(
+                        self.config_entry.options.get(OPT_CHIP_ICONS, []), len(user_input.get(OPT_CHIPS, [])), icons=True
+                    )
                 except (ValueError, json.JSONDecodeError):
                     errors["base"] = "invalid_layout_or_script_data"
                 else:
@@ -805,6 +866,8 @@ class ArcaneScreenOptions(OptionsFlow):
                         "script_data": script_data,
                         OPT_BUTTON_NAMES: button_names,
                         OPT_BUTTON_ICONS: button_icons,
+                        OPT_CHIP_NAMES: chip_names,
+                        OPT_CHIP_ICONS: chip_icons,
                         OPT_PAGES: self._pages(),
                     })
         o = self.config_entry.options

@@ -44,6 +44,7 @@
           "main": "Main screen (weather, calendars, chips, buttons, …)",
           "pages": "Pages (the row of buttons above the chips)",
           "button_display": "Customize main and page buttons",
+          "chip_display": "Customize main chips",
           "tile_display": "Customize page entities and sensors",
           "script_data_ui": "Edit script variables",
           "page_layout": "Customize page rows and headers",
@@ -71,6 +72,16 @@
         "title": "Customize button: {button}",
         "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
         "data": {"name": "Button name", "icon": "Button icon"}
+      },
+      "chip_display": {
+        "title": "Choose a Main screen chip",
+        "description": "Select a chip to customize its displayed name and icon.",
+        "data": {"chip": "Main screen chip"}
+      },
+      "chip_display_edit": {
+        "title": "Customize chip: {chip}",
+        "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
+        "data": {"name": "Chip name", "icon": "Chip icon"}
       },
       "tile_display": {
         "title": "Choose a page entity or sensor",
