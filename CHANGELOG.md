@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5.18
+
+- Added an optional HTTPS Home Assistant origin for voice broadcast; the microphone button stays hidden when it is blank.
+- Added a 1–5 broadcast repeat selector that remembers the last choice and waits for each playback to finish before replaying.
+- PiPup install/update now grants microphone and audio app permissions, plus Android 13+ notification permission.
+- Updated Arcane PiPup to 0.31.3-arcane1 with Android notification permission declared.
+
 ## 0.1.5.17
 
 - Fixed Android WebView microphone capture by granting PiPup audio-routing settings permission in addition to microphone permission.

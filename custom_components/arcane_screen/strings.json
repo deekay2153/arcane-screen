@@ -26,7 +26,7 @@
       }
     },
     "progress": {
-      "installing": "Installing PiPup on the screen and giving it permission to show the dashboard. This can take a minute or two."
+      "installing": "Installing PiPup and granting its required Android permissions. This can take a minute or two."
     },
     "error": {
       "hik_auth": "The screen refused that username or password.",
@@ -165,6 +165,7 @@
           "clock_24h": "24-hour clock",
           "open_entrances": "Let chips open gates, garage doors and doors (anyone who can reach the screen's network could)",
           "pipup_notifications": "Allow PiPup Android notifications (all channels)",
+          "broadcast_url": "HTTPS Home Assistant URL for voice broadcast (optional; leave blank to hide broadcast)",
           "return_minutes": "Come back this many minutes after the exit button",
           "restart_time": "Nightly PiPup restart time",
           "width": "Screen width (px)",
@@ -178,6 +179,7 @@
       "too_many_pages": "There are already 8 pages: change or delete one.",
       "too_many_page_buttons": "Too many page buttons.",
       "too_many_tiles": "Too many entities.",
+      "invalid_broadcast_url": "Enter the HTTPS Home Assistant origin only, for example https://homeassistant.example.com:8123, or leave it blank.",
       "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7, row headers as a JSON list of strings, and script data as a JSON object.",
       "invalid_script_variable": "Enter a variable name and a value that matches its selected type.",
       "invalid_import": "That configuration JSON is invalid or contains unsupported options. Export it again from another Arcane Screen entry."

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.16"
+VERSION = "0.1.5.18"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
 PIPUP_PACKAGE = "nl.rogro82.pipup"
-PIPUP_VERSION = "0.31.2-arcane1"
+PIPUP_VERSION = "0.31.3-arcane1"
 PIPUP_APK_URL = f"https://github.com/pergolafabio/arcane-screen/releases/download/{VERSION}/PiPup.apk"
 PIPUP_APK_SHA256_URL = f"{PIPUP_APK_URL}.sha256"
 PIPUP_PORT = 7979
@@ -41,6 +41,7 @@ OPT_BUTTONS_WHEN = "buttons_when"   # optional on/off entity: buttons only while
 OPT_CALL = "call_entity"            # optional entity that is busy while the intercom is ringing / in a call
 OPT_RESTART_TIME = "restart_time"
 OPT_PIPUP_NOTIFICATIONS = "pipup_notifications"
+OPT_BROADCAST_URL = "broadcast_url"  # optional HTTPS Home Assistant origin for microphone capture and audio playback
 OPT_RETURN_MIN = "return_minutes"
 OPT_CLOCK_24 = "clock_24h"
 OPT_OPEN_ENTRANCES = "open_entrances"  # let chips open gates / garage doors / doors (off by default)

@@ -5,6 +5,7 @@ import asyncio
 import json
 import secrets
 from typing import Any
+from urllib.parse import urlsplit
 
 import voluptuous as vol
 
@@ -36,6 +37,7 @@ from .const import (
     OPT_BUTTONS,
     OPT_BUTTON_NAMES,
     OPT_BUTTON_ICONS,
+    OPT_BROADCAST_URL,
     BUTTON_ICONS,
     OPT_PAGES,
     OPT_PAGE_VISIBLE,
@@ -676,6 +678,8 @@ class ArcaneScreenOptions(OptionsFlow):
                 imported = json.loads(user_input["config_json"])
                 if not isinstance(imported, dict):
                     raise ValueError
+                if OPT_BROADCAST_URL in imported:
+                    imported[OPT_BROADCAST_URL] = _parse_broadcast_url(imported[OPT_BROADCAST_URL])
                 # Older releases exposed row controls on the main screen. Those controls are now page-only.
                 for legacy_key in ("button_rows", "button_row_headers", "tile_rows", "tile_row_headers"):
                     imported.pop(legacy_key, None)
@@ -843,34 +847,48 @@ class ArcaneScreenOptions(OptionsFlow):
             else:
                 # the pages are edited on their own screen: keep them
                 try:
-                    script_data = json.loads(user_input.get("script_data", "{}") or "{}")
-                    if not isinstance(script_data, dict):
-                        raise ValueError
-                    button_names = _parse_button_overrides(
-                        self.config_entry.options.get(OPT_BUTTON_NAMES, []), len(user_input.get(OPT_BUTTONS, []))
-                    )
-                    button_icons = _parse_button_overrides(
-                        self.config_entry.options.get(OPT_BUTTON_ICONS, []), len(user_input.get(OPT_BUTTONS, [])), icons=True
-                    )
-                    chip_names = _parse_button_overrides(
-                        self.config_entry.options.get(OPT_CHIP_NAMES, []), len(user_input.get(OPT_CHIPS, []))
-                    )
-                    chip_icons = _parse_button_overrides(
-                        self.config_entry.options.get(OPT_CHIP_ICONS, []), len(user_input.get(OPT_CHIPS, [])), icons=True
-                    )
-                except (ValueError, json.JSONDecodeError):
-                    errors["base"] = "invalid_layout_or_script_data"
+                    broadcast_url = _parse_broadcast_url(user_input.get(OPT_BROADCAST_URL, ""))
+                except ValueError:
+                    errors["base"] = "invalid_broadcast_url"
                 else:
-                    return self.async_create_entry(data={
-                        **user_input,
-                        "script_data": script_data,
-                        OPT_BUTTON_NAMES: button_names,
-                        OPT_BUTTON_ICONS: button_icons,
-                        OPT_CHIP_NAMES: chip_names,
-                        OPT_CHIP_ICONS: chip_icons,
-                        OPT_PAGES: self._pages(),
-                    })
+                    try:
+                        script_data = json.loads(user_input.get("script_data", "{}") or "{}")
+                        if not isinstance(script_data, dict):
+                            raise ValueError
+                        button_names = _parse_button_overrides(
+                            self.config_entry.options.get(OPT_BUTTON_NAMES, []), len(user_input.get(OPT_BUTTONS, []))
+                        )
+                        button_icons = _parse_button_overrides(
+                            self.config_entry.options.get(OPT_BUTTON_ICONS, []), len(user_input.get(OPT_BUTTONS, [])), icons=True
+                        )
+                        chip_names = _parse_button_overrides(
+                            self.config_entry.options.get(OPT_CHIP_NAMES, []), len(user_input.get(OPT_CHIPS, []))
+                        )
+                        chip_icons = _parse_button_overrides(
+                            self.config_entry.options.get(OPT_CHIP_ICONS, []), len(user_input.get(OPT_CHIPS, [])), icons=True
+                        )
+                    except (ValueError, json.JSONDecodeError):
+                        errors["base"] = "invalid_layout_or_script_data"
+                    else:
+                        return self.async_create_entry(data={
+                            **user_input,
+                            OPT_BROADCAST_URL: broadcast_url,
+                            "script_data": script_data,
+                            OPT_BUTTON_NAMES: button_names,
+                            OPT_BUTTON_ICONS: button_icons,
+                            OPT_CHIP_NAMES: chip_names,
+                            OPT_CHIP_ICONS: chip_icons,
+                            OPT_PAGES: self._pages(),
+                        })
         o = self.config_entry.options
+
+        existing_broadcast_url = o.get(OPT_BROADCAST_URL)
+        if existing_broadcast_url is None:
+            try:
+                parsed = urlsplit(self.config_entry.data.get(CONF_HA_URL, ""))
+                existing_broadcast_url = self.config_entry.data.get(CONF_HA_URL, "") if parsed.scheme == "https" else ""
+            except ValueError:
+                existing_broadcast_url = ""
 
         def opt(key: str, default: Any = None) -> Any:
             v = o.get(key, default)
@@ -890,6 +908,7 @@ class ArcaneScreenOptions(OptionsFlow):
                 vol.Required(OPT_CLOCK_24, default=o.get(OPT_CLOCK_24, False)): bool,
                 vol.Required(OPT_OPEN_ENTRANCES, default=o.get(OPT_OPEN_ENTRANCES, False)): bool,
                 vol.Required(OPT_PIPUP_NOTIFICATIONS, default=o.get(OPT_PIPUP_NOTIFICATIONS, True)): bool,
+                vol.Optional(OPT_BROADCAST_URL, default=existing_broadcast_url): str,
                 vol.Required(OPT_RETURN_MIN, default=o.get(OPT_RETURN_MIN, DEFAULT_RETURN_MIN)): vol.All(vol.Coerce(int), vol.Range(min=1, max=240)),
                 vol.Required(OPT_RESTART_TIME, default=o.get(OPT_RESTART_TIME, DEFAULT_RESTART_TIME)): selector.TimeSelector(),
                 vol.Required(OPT_WIDTH, default=o.get(OPT_WIDTH, DEFAULT_WIDTH)): vol.Coerce(int),
@@ -907,6 +926,32 @@ def _parse_rows(value: Any) -> list[int]:
     if not isinstance(rows, list) or any(type(n) is not int or n < 1 or n > 7 for n in rows):
         raise ValueError("Rows must be a JSON list of numbers from 1 to 7")
     return rows
+
+
+def _parse_broadcast_url(value: Any) -> str:
+    """Normalize an optional HTTPS Home Assistant origin used by voice broadcast."""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urlsplit(raw)
+        port = parsed.port
+    except ValueError as err:
+        raise ValueError("Invalid broadcast URL") from err
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError("Broadcast URL must be an HTTPS origin")
+    host = parsed.hostname.lower()
+    if ":" in host:
+        host = f"[{host}]"
+    return f"https://{host}{f':{port}' if port is not None else ''}"
 
 
 def _parse_headers(value: Any) -> list[str]:

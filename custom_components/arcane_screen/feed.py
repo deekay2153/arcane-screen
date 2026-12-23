@@ -25,7 +25,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.network import is_cloud_connection
 from homeassistant.util.network import is_local
 
-from .const import ACT_URL, BROADCAST_AUDIO_URL, BROADCAST_URL, CAM_URL, CONF_HA_URL, DOMAIN, FEED_URL
+from .const import ACT_URL, BROADCAST_AUDIO_URL, BROADCAST_URL, CAM_URL, DOMAIN, FEED_URL
 
 if TYPE_CHECKING:
     from .manager import ScreenManager
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 MAX_LISTENERS = 4
 KEEPALIVE = 25
-BROADCAST_AUDIO_TTL = 180
+BROADCAST_AUDIO_TTL = 360
 BROADCAST_AUDIO_MAX = 8 * 1024 * 1024
 _AUDIO_TYPES = {"audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/x-wav"}
 
@@ -204,7 +204,7 @@ class BroadcastView(HomeAssistantView):
 
     async def post(self, request: web.Request, key: str, screen: str) -> web.Response:
         source = _find(request, key, screen)
-        if source is None:
+        if source is None or not source.broadcast_url:
             raise web.HTTPNotFound
         content_type = request.content_type.lower()
         if content_type not in _AUDIO_TYPES:
@@ -217,6 +217,13 @@ class BroadcastView(HomeAssistantView):
         if not isinstance(targets, list) or not targets or len(targets) > 16 or any(
             not isinstance(target, str) or target not in managers or target == screen for target in targets
         ):
+            raise web.HTTPBadRequest
+        try:
+            repeats = int(request.headers.get("X-Arcane-Repeats", "1"))
+            clip_seconds = int(request.headers.get("X-Arcane-Duration", "1"))
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        if not 1 <= repeats <= 5 or not 1 <= clip_seconds <= 60:
             raise web.HTTPBadRequest
 
         chunks: list[bytes] = []
@@ -237,15 +244,25 @@ class BroadcastView(HomeAssistantView):
             if expires <= now:
                 audio_store.pop(old_token, None)
         audio_store[token] = (now + BROADCAST_AUDIO_TTL, b"".join(chunks), content_type)
-        base = source.entry.data[CONF_HA_URL].rstrip("/")
+        base = source.broadcast_url
         audio_url = f"{base}{BROADCAST_AUDIO_URL.format(token=token)}"
         selected = [managers[target_id] for target_id in dict.fromkeys(targets)]
+
+        async def send_repeated(target: ScreenManager) -> bool:
+            for attempt in range(repeats):
+                if not await target.screen.play_sound(audio_url, source.entry.title):
+                    return False
+                if attempt + 1 < repeats:
+                    # Let PiPup finish the current clip before starting it again.
+                    await asyncio.sleep(clip_seconds + 1)
+            return True
+
         results = await asyncio.gather(
-            *(target.screen.play_sound(audio_url, source.entry.title) for target in selected),
+            *(send_repeated(target) for target in selected),
             return_exceptions=True,
         )
         delivered = sum(result is True for result in results)
-        return web.json_response({"delivered": delivered, "total": len(set(targets))})
+        return web.json_response({"delivered": delivered, "total": len(set(targets)), "repeats": repeats})
 
 
 class BroadcastAudioView(HomeAssistantView):

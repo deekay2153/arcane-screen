@@ -49,6 +49,7 @@ from .const import (
     OPT_BUTTONS,
     OPT_BUTTON_NAMES,
     OPT_BUTTON_ICONS,
+    OPT_BROADCAST_URL,
     OPT_PAGES,
     OPT_PAGE_VISIBLE,
     OPT_PAGE_TILE_NAMES,
@@ -131,8 +132,20 @@ class ScreenManager:
         self._events_more = 0
 
     @property
+    def broadcast_url(self) -> str:
+        if OPT_BROADCAST_URL in self.opts:
+            value = str(self.opts.get(OPT_BROADCAST_URL) or "").strip().rstrip("/")
+            if not value:
+                return ""
+            parsed = urlsplit(value)
+            return value if parsed.scheme == "https" and parsed.netloc else ""
+        # Existing HTTPS configs keep broadcast enabled after upgrading.
+        parsed = urlsplit(self.entry.data.get(CONF_HA_URL, ""))
+        return f"https://{parsed.netloc}" if parsed.scheme == "https" and parsed.netloc else ""
+
+    @property
     def microphone_origin(self) -> str:
-        parsed = urlsplit(self.entry.data[CONF_HA_URL])
+        parsed = urlsplit(self.broadcast_url)
         return f"https://{parsed.netloc}" if parsed.scheme == "https" and parsed.netloc else ""
 
     # ------------------------------------------------------------------ options
@@ -469,11 +482,14 @@ class ScreenManager:
             "clock24": bool(self.opts.get(OPT_CLOCK_24, False)),
             "events": self._events,
             "events_more": self._events_more,
-            "broadcast_targets": [
-                {"id": other.entry.entry_id, "name": other.entry.title}
-                for other in self.hass.data.get(DOMAIN, {}).values()
-                if other is not self
-            ],
+            "broadcast_targets": (
+                [
+                    {"id": other.entry.entry_id, "name": other.entry.title}
+                    for other in self.hass.data.get(DOMAIN, {}).values()
+                    if other is not self
+                ]
+                if self.broadcast_url else []
+            ),
             "chips": [
                 chip_for(
                     self.hass.states.get(e), e, i, bool(self.opts.get(OPT_OPEN_ENTRANCES, False)),

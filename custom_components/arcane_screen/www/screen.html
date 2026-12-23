@@ -186,6 +186,8 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .bhead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 24px; font-weight: 700; }
 .bhead b { flex: 1; }
 .btargets { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.brepeat { display: flex; align-items: center; gap: 10px; padding-top: 12px; color: var(--mut); font-size: 14px; font-weight: 600; }
+.brepeat select { min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; color: #fff; background: rgba(255,255,255,.16); font: inherit; }
 .btarget { min-height: 52px; box-sizing: border-box; padding: 8px 12px; display: flex; align-items: center; gap: 10px; border-radius: 14px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); font-size: 15px; font-weight: 600; }
 .btarget input { width: 20px; height: 20px; accent-color: #45BCEB; }
 .bstatus { min-height: 22px; padding: 12px 2px 0; color: var(--mut); font-size: 14px; font-weight: 600; }
@@ -363,6 +365,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
     <div class="glass" id="broadcastCard">
       <div class="bhead"><span>Voice broadcast</span><b></b><div class="rb glass pill" id="broadcastClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg></div></div>
       <div class="btargets" id="broadcastTargets"></div>
+      <label class="brepeat" for="broadcastRepeats">Play message <select id="broadcastRepeats"><option value="1">1 time</option><option value="2">2 times</option><option value="3">3 times</option><option value="4">4 times</option><option value="5">5 times</option></select></label>
       <div class="bstatus" id="broadcastStatus"></div>
       <div class="bactions"><button class="baction record" id="broadcastRecord">Record voice</button><button class="baction" id="broadcastStop" disabled>Stop</button><span class="spacer"></span><button class="baction primary" id="broadcastSend" disabled>Send</button></div>
     </div>
@@ -797,6 +800,15 @@ function send(body) {
   return fetch(ACT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error(r.status); });
 }
 var broadcastRecorder = null, broadcastStream = null, broadcastParts = [], broadcastClip = null, broadcastTimer = null;
+var broadcastStartedAt = 0, broadcastDurationSeconds = 1;
+var BROADCAST_REPEAT_KEY = 'arcane_screen_broadcast_repeats';
+function savedBroadcastRepeats() {
+  try { var value = parseInt(localStorage.getItem(BROADCAST_REPEAT_KEY) || '1', 10); return value >= 1 && value <= 5 ? value : 1; }
+  catch (_) { return 1; }
+}
+function rememberBroadcastRepeats() {
+  try { localStorage.setItem(BROADCAST_REPEAT_KEY, String(el('broadcastRepeats').value || '1')); } catch (_) {}
+}
 function closeBroadcast() {
   clearTimeout(broadcastTimer); broadcastTimer = null;
   if (broadcastRecorder && broadcastRecorder.state !== 'inactive') broadcastRecorder.stop();
@@ -812,6 +824,7 @@ function openBroadcast() {
     return '<label class="btarget"><input type="checkbox" data-broadcast-target="' + esc(target.id) + '"><span>' + esc(target.name) + '</span></label>';
   }).join('');
   el('broadcastStatus').textContent = 'Choose one or more screens, then record a message (up to 60 seconds).';
+  el('broadcastRepeats').value = String(savedBroadcastRepeats());
   el('broadcastRecord').disabled = false;
   el('broadcastStop').disabled = true;
   el('broadcastSend').disabled = true;
@@ -842,12 +855,14 @@ function startBroadcastRecording() {
   el('broadcastStatus').textContent = 'Requesting microphone access…';
   navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
     broadcastStream = stream; broadcastParts = []; broadcastClip = null;
+    broadcastStartedAt = Date.now(); broadcastDurationSeconds = 1;
     var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
     var type = types.find(function (candidate) { return MediaRecorder.isTypeSupported(candidate); });
     broadcastRecorder = type ? new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 64000 }) : new MediaRecorder(stream);
     broadcastRecorder.ondataavailable = function (event) { if (event.data && event.data.size) broadcastParts.push(event.data); };
     broadcastRecorder.onerror = function () { el('broadcastStatus').textContent = 'Recording failed. Check microphone permission and try again.'; stopBroadcastRecording(); };
     broadcastRecorder.onstop = function () {
+      broadcastDurationSeconds = Math.max(1, Math.min(60, Math.ceil((Date.now() - broadcastStartedAt) / 1000)));
       var mime = broadcastRecorder && broadcastRecorder.mimeType || 'audio/webm';
       broadcastClip = new Blob(broadcastParts, { type: mime });
       el('broadcastSend').disabled = !broadcastClip.size;
@@ -868,12 +883,14 @@ function sendBroadcastClip() {
   var targets = selectedBroadcastTargets();
   if (!broadcastClip || !targets.length) { el('broadcastStatus').textContent = 'Select a screen and record a voice message first.'; return; }
   var url = ACT.replace('/act/', '/broadcast/');
+  var repeats = Math.max(1, Math.min(5, parseInt(el('broadcastRepeats').value || '1', 10)));
+  rememberBroadcastRepeats();
   el('broadcastSend').disabled = true;
-  el('broadcastStatus').textContent = 'Sending voice message…';
-  fetch(url, { method: 'POST', headers: { 'Content-Type': broadcastClip.type || 'audio/webm', 'X-Arcane-Targets': JSON.stringify(targets) }, body: broadcastClip })
+  el('broadcastStatus').textContent = 'Sending voice message' + (repeats > 1 ? ' (' + repeats + ' times)' : '') + '…';
+  fetch(url, { method: 'POST', headers: { 'Content-Type': broadcastClip.type || 'audio/webm', 'X-Arcane-Targets': JSON.stringify(targets), 'X-Arcane-Repeats': String(repeats), 'X-Arcane-Duration': String(broadcastDurationSeconds) }, body: broadcastClip })
     .then(function (response) { if (!response.ok) throw new Error(response.status); return response.json(); })
     .then(function (result) {
-      el('broadcastStatus').textContent = result.delivered ? 'Voice message sent to ' + result.delivered + ' of ' + result.total + ' screen(s).' : 'The selected screens did not answer.';
+      el('broadcastStatus').textContent = result.delivered ? 'Voice message played ' + result.repeats + ' time(s) on ' + result.delivered + ' of ' + result.total + ' screen(s).' : 'The selected screens did not answer.';
     })
     .catch(function () { el('broadcastStatus').textContent = 'Could not send the voice message. Check the Home Assistant connection and try again.'; el('broadcastSend').disabled = false; });
 }
@@ -1083,6 +1100,7 @@ el('root').addEventListener('input', function (e) {
   if (input.getAttribute('data-light-control') !== 'color') queueLightControl(input);
 });
 el('root').addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'broadcastRepeats') { rememberBroadcastRepeats(); return; }
   var input = e.target.closest('[data-light-control]');
   if (input && popOpen()) { clearTimeout(lightInputTimer); sendLightControl(input); }
 });

@@ -335,14 +335,24 @@ class Screen:
             if "Success" not in res:
                 raise ScreenError(f"Android didn't install PiPup: {res.strip()[:200]}")
 
-        adb_results = await self.adb(
+        sdk_text, = await self.adb("getprop ro.build.version.sdk")
+        permission_commands = [
             f"pm grant {PIPUP_PACKAGE} android.permission.RECORD_AUDIO",
+            f"cmd appops set {PIPUP_PACKAGE} RECORD_AUDIO allow",
+        ]
+        if sdk_text.strip().isdigit() and int(sdk_text.strip()) >= 33:
+            permission_commands.extend((
+                f"pm grant {PIPUP_PACKAGE} android.permission.POST_NOTIFICATIONS",
+                f"cmd appops set {PIPUP_PACKAGE} POST_NOTIFICATION allow",
+            ))
+        adb_results = await self.adb(
+            *permission_commands,
             f"appops set {PIPUP_PACKAGE} SYSTEM_ALERT_WINDOW allow",
             *RESTART_CMDS,
         )
-        mic_grant = adb_results[0]
-        if "not requested" in mic_grant.lower() or "exception" in mic_grant.lower():
-            raise ScreenError("Arcane PiPup did not accept the microphone permission grant")
+        grant_results = adb_results[:len(permission_commands):2]
+        if any("not requested" in result.lower() or "exception" in result.lower() for result in grant_results):
+            raise ScreenError("Arcane PiPup didn't accept one of the required Android permissions")
         for _ in range(20):
             if await self.pipup_state() is not None:
                 break
