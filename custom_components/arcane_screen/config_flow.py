@@ -29,7 +29,12 @@ from .const import (
     DOMAIN,
     MAX_BUTTONS,
     MAX_CHIPS,
+    MAX_PAGE_BUTTONS,
+    MAX_PAGE_TILES,
+    MAX_PAGES,
     OPT_BUTTONS,
+    OPT_PAGES,
+    PAGE_ICONS,
     OPT_BUTTONS_WHEN,
     OPT_CALENDARS,
     OPT_CALL,
@@ -161,7 +166,98 @@ def _entities(domains: list[str] | None = None, multiple: bool = False) -> selec
 
 
 class ArcaneScreenOptions(OptionsFlow):
+    """A menu: the main screen's settings, or the extra pages opened from the row above the chips."""
+
+    def __init__(self) -> None:
+        self._page: int | None = None     # index of the page being edited, None = a new one
+
+    def _pages(self) -> list[dict[str, Any]]:
+        return [dict(p) for p in (self.config_entry.options.get(OPT_PAGES) or []) if isinstance(p, dict)]
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["main", "pages"])
+
+    async def async_step_pages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        pages = self._pages()
+        if user_input is not None:
+            choice = user_input.get("page", "new")
+            if choice == "new":
+                if len(pages) >= MAX_PAGES:
+                    errors["page"] = "too_many_pages"
+                else:
+                    self._page = None
+                    return await self.async_step_page()
+            else:
+                self._page = int(choice)
+                return await self.async_step_page()
+        choices = [
+            selector.SelectOptionDict(value=str(i), label=f"{i + 1}. {p.get('name') or 'Page'}") for i, p in enumerate(pages)
+        ] + [selector.SelectOptionDict(value="new", label="+ Add a new page")]
+        schema = vol.Schema(
+            {
+                vol.Required("page", default="0" if pages else "new"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=choices, mode=selector.SelectSelectorMode.LIST)
+                ),
+            }
+        )
+        return self.async_show_form(step_id="pages", data_schema=schema, errors=errors)
+
+    async def async_step_page(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        pages = self._pages()
+        editing = self._page is not None and 0 <= self._page < len(pages)
+        cur = pages[self._page] if editing else {}
+        if user_input is not None:
+            if editing and user_input.get("delete"):
+                pages.pop(self._page)
+                return self.async_create_entry(data={**self.config_entry.options, OPT_PAGES: pages})
+            if len(user_input.get("buttons", [])) > MAX_PAGE_BUTTONS:
+                errors["buttons"] = "too_many_page_buttons"
+            elif len(user_input.get("tiles", [])) > MAX_PAGE_TILES:
+                errors["tiles"] = "too_many_tiles"
+            else:
+                page = {
+                    "name": str(user_input.get("name") or "").strip() or "Page",
+                    "icon": user_input.get("icon") or "grid",
+                    "buttons": list(user_input.get("buttons", [])),
+                    "tiles": list(user_input.get("tiles", [])),
+                }
+                if editing:
+                    pages.pop(self._page)
+                    pos = int(user_input.get("position", self._page + 1)) - 1
+                else:
+                    pos = len(pages)
+                pages.insert(max(0, min(pos, len(pages))), page)
+                return self.async_create_entry(data={**self.config_entry.options, OPT_PAGES: pages})
+
+        def sug(key: str) -> dict[str, Any]:
+            v = cur.get(key)
+            return {"suggested_value": v} if v not in (None, "", []) else {}
+
+        fields: dict[Any, Any] = {
+            vol.Required("name", default=cur.get("name", "")): str,
+            vol.Required("icon", default=cur.get("icon", "grid")): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=list(PAGE_ICONS), translation_key="page_icon")
+            ),
+            vol.Optional("buttons", description=sug("buttons")): _entities(
+                ["light", "switch", "fan", "input_boolean", "script", "scene", "button", "input_button"], True
+            ),
+            vol.Optional("tiles", description=sug("tiles")): _entities(None, True),
+        }
+        if editing:
+            fields[vol.Required("position", default=self._page + 1)] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=len(pages), step=1, mode=selector.NumberSelectorMode.BOX)
+            )
+            fields[vol.Required("delete", default=False)] = bool
+        return self.async_show_form(
+            step_id="page",
+            data_schema=vol.Schema(fields),
+            errors=errors,
+            description_placeholders={"page": cur.get("name") or "new page"},
+        )
+
+    async def async_step_main(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             if len(user_input.get(OPT_CHIPS, [])) > MAX_CHIPS:
@@ -169,7 +265,8 @@ class ArcaneScreenOptions(OptionsFlow):
             elif len(user_input.get(OPT_BUTTONS, [])) > MAX_BUTTONS:
                 errors[OPT_BUTTONS] = "too_many_buttons"
             else:
-                return self.async_create_entry(data=user_input)
+                # the pages are edited on their own screen: keep them
+                return self.async_create_entry(data={**user_input, OPT_PAGES: self._pages()})
         o = self.config_entry.options
 
         def opt(key: str, default: Any = None) -> Any:
@@ -195,4 +292,4 @@ class ArcaneScreenOptions(OptionsFlow):
                 vol.Required(OPT_HEIGHT, default=o.get(OPT_HEIGHT, DEFAULT_HEIGHT)): vol.Coerce(int),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="main", data_schema=schema, errors=errors)

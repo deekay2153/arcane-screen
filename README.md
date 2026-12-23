@@ -67,6 +67,21 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Nightly PiPup restart | See below. Default 03:30. Skipped if a call is in progress. |
 | Width / height | The screen's size (default 1024×600). The page is designed for 1024×600. |
 
+The options open on a small menu: **Main screen** holds everything above, **Pages** holds the extra screens below.
+
+### Pages
+
+Up to 7 pages, shown as a row of buttons just above the chips. Tapping one opens a clean screen of its own (back arrow top left; it also goes back to the dashboard by itself after 90 seconds without a tap). For each page you choose:
+
+| Option | What it does |
+|---|---|
+| Name / icon | What the button in the row shows. |
+| Big buttons | Up to 8 lights, switches, fans, helpers, scripts, scenes or buttons. A tap toggles or runs them. |
+| Entities and sensors | Up to 12 of any entity, shown as tiles with their value or state. A tap opens the same card as a chip (with on/off, open/close, run where allowed). |
+| Position / delete | Move the page along the row, or remove it. |
+
+The same rules as the chips apply: locks and alarms stay view-only, and gates, garage doors and doors only get Open/Close if that option is on.
+
 Locks and alarm panels are always view-only: a tap shows their state but can't unlock or disarm. Gates, garage doors and doors are view-only unless you turn on the option above.
 
 ## Actions

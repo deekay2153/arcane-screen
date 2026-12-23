@@ -40,6 +40,7 @@ OPT_CLOCK_24 = "clock_24h"
 OPT_OPEN_ENTRANCES = "open_entrances"  # let chips open gates / garage doors / doors (off by default)
 ENTRANCE_CLASSES = ("gate", "garage", "door")
 OPT_WIDTH = "width"
+OPT_PAGES = "pages"                 # row of page buttons above the chips; each opens its own screen
 OPT_HEIGHT = "height"
 
 DEFAULT_ADB_PORT = 5555
@@ -50,6 +51,13 @@ DEFAULT_HEIGHT = 600
 
 MAX_CHIPS = 8
 MAX_BUTTONS = 6
+MAX_PAGES = 7
+MAX_PAGE_BUTTONS = 8
+MAX_PAGE_TILES = 12
+PAGE_ICONS = (
+    "grid", "home", "bulb", "power", "fan", "thermo", "flame", "snow", "drop", "bolt", "shield", "lock",
+    "door", "garage", "blinds", "window", "person", "note", "play", "sun", "leaf", "battery", "bell",
+)
 
 # States of the call entity that mean "no call".
 CALL_IDLE_STATES = {"idle", "off", "closed", "unavailable", "unknown", "none", "", "0", "false"}

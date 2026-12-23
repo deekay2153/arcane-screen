@@ -120,6 +120,41 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .chip.off { opacity: .55; }
 @keyframes gmove { 50% { opacity: .35; } }
 
+/* ---------- page buttons: a row above the chips, each opens its own screen ---------- */
+#root.has-pages { padding-top: 30px; gap: 12px; }
+#root.has-pages #banner { bottom: 128px; }
+.pages { display: flex; gap: 10px; justify-content: center; }
+.pages.hidden { display: none; }
+.pgb { height: 40px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; white-space: nowrap;
+       flex: 1 1 0; min-width: 0; max-width: 170px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 8px 18px rgba(6, 8, 28, .24); }
+.pgb span { overflow: hidden; text-overflow: ellipsis; }
+.pgb svg { flex: none; }
+.pgb .chev { opacity: .6; margin-left: -2px; }
+
+/* ---------- a page: a clean full screen of its own buttons and tiles ---------- */
+#page { position: absolute; inset: 0; z-index: 15; box-sizing: border-box; padding: 30px 44px 30px; display: flex; flex-direction: column; gap: 14px;
+        background-color: var(--base); background-repeat: no-repeat; background-size: 1024px 600px;
+        background-image: linear-gradient(var(--veil), var(--veil)), var(--wall); will-change: opacity; }
+.pgh { display: flex; align-items: center; gap: 16px; height: 46px; flex: none; }
+.pgh .pgt { flex: 1 1 auto; display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; letter-spacing: -.5px; min-width: 0; }
+.pgh .pgt b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pgh .pgc { font-size: 26px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; }
+.pgcard { padding: 14px 16px; flex: none; }
+.pggrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pggrid .btn:last-child:nth-child(odd) { grid-column: auto; justify-content: flex-start; }
+.tl { height: 62px; border-radius: 18px; display: flex; align-items: center; gap: 10px; padding: 0 12px; overflow: hidden;
+      background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2); }
+.tl svg { flex: none; }
+.tl .tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tl small { font-size: 12px; font-weight: 600; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl.on { background: linear-gradient(160deg, rgba(125, 225, 175, .42), rgba(125, 225, 175, .18)); }
+.tl.warn { background: linear-gradient(160deg, rgba(255, 180, 70, .42), rgba(255, 180, 70, .16)); }
+.tl.alert { background: linear-gradient(160deg, rgba(238, 62, 62, .9), rgba(196, 34, 40, .8)); }
+.tl.move { background: linear-gradient(160deg, rgba(95, 196, 251, .45), rgba(95, 196, 251, .2)); }
+.tl.off { opacity: .55; }
+.pgempty { margin: auto; max-width: 520px; text-align: center; font-size: 18px; font-weight: 500; color: var(--mut); line-height: 1.5; }
+
 /* ---------- big buttons (in place of the week card) ---------- */
 .btngrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn { height: 68px; border-radius: 18px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden;
@@ -259,7 +294,16 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
       </div>
     </div>
   </div>
+  <div class="pages hidden" id="pages"></div>
   <div class="bottom"><div class="chips" id="chips"></div></div>
+  <div id="page" class="hidden">
+    <div class="pgh">
+      <div class="rb glass pill" data-back="1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></div>
+      <div class="pgt"><span class="pgi"></span><b></b></div>
+      <div class="pgc" id="pgClock"></div>
+    </div>
+    <div class="pgbody" id="pgBody"></div>
+  </div>
   <div id="btns">
     <div class="rb glass pill" data-pop="walls"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 15-4.5-4.5L7 20"/></svg></div>
     <div class="rb glass pill" id="exit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></div>
@@ -322,6 +366,9 @@ var ICONS = {
   truck: '<g ' + S + ' stroke="#BDF0CF"><path d="M2.5 6.5h11v9.5h-11z"/><path d="M13.5 9.5h4l3.5 3.5v3h-7.5"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></g>',
   bin: '<g ' + S + ' stroke="#fff"><path d="M3.5 6.5h17M9 6.5V4.2c0-.6.5-1.2 1.2-1.2h3.6c.7 0 1.2.6 1.2 1.2v2.3M18.5 6.5l-.9 13.2c0 .7-.6 1.3-1.3 1.3H7.7c-.7 0-1.3-.6-1.3-1.3L5.5 6.5M10 11v6M14 11v6"/></g>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5" ' + S + ' stroke="#BDF0CF" stroke-width="2.6"/>',
+  grid: '<g ' + S + ' stroke="#C9B8FF"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></g>',
+  home: '<g ' + S + ' stroke="#8FD3FF"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/></g>',
+  chev: '<path d="m9 6 6 6-6 6" ' + S + ' stroke="#fff"/>',
   dot: '<circle cx="12" cy="12" r="4" fill="#9FB4D8"/>'
 };
 function svg(kind, size) {
@@ -424,6 +471,7 @@ function tick() {
   if (t.textContent !== txt) t.textContent = txt;
   el('ampm').textContent = clock24() ? '' : h < 12 ? 'am' : 'pm';
   el('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+  el('pgClock').textContent = clock24() ? String(h).padStart(2, '0') + ':' + m : (h % 12 || 12) + ':' + m + (h < 12 ? ' am' : ' pm');
   welClock();
   if (WALL_MODE === 'auto' && !WALL_FORCED && wallNow() !== WALL) { var w = wallNow(); wallDecode(w).then(function () { applyWall(w); }); }
   glassify();
@@ -549,18 +597,67 @@ function renderButtons(list) {
     return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>';
   }).join('');
 }
+// ---------- pages: the row above the chips, and the screen each one opens ----------
+var PAGE = -1, pageTimer = null;
+function renderPages(list) {
+  var on = !!(list && list.length);
+  el('pages').classList.toggle('hidden', !on);
+  el('root').classList.toggle('has-pages', on);
+  el('pages').innerHTML = (list || []).map(function (p) {
+    return '<div class="pgb glass pill" data-page="' + p.i + '">' + svg(p.icon, 18) + '<span>' + esc(p.name) + '</span>' + svg('chev', 14).replace('<svg', '<svg class="chev"') + '</div>';
+  }).join('');
+}
+function pageTile(c, n) {
+  var ic = c.icon === 'gate' ? gateSvg(c.gate || 'closed', 28) : svg(c.icon, 26);
+  var val = c.text !== c.name ? c.text : String(c.state || '').charAt(0).toUpperCase() + String(c.state || '').slice(1);
+  return '<div class="tl ' + esc(c.tone || '') + '" data-pop="chip" data-i="' + c.i + '" data-p="' + n + '">' + ic +
+    '<div class="tx"><small>' + esc(c.name) + '</small><b>' + esc(val) + '</b></div></div>';
+}
+function renderPage() {
+  var p = PAGE >= 0 && CUR && CUR.pages && CUR.pages[PAGE];
+  if (!p) { closePage(); return; }
+  var box = el('page'), h = '';
+  box.querySelector('.pgi').innerHTML = svg(p.icon, 30);
+  box.querySelector('.pgt b').textContent = p.name;
+  if (p.buttons && p.buttons.length) {
+    h += '<div class="glass card pgcard"><div class="lab">BUTTONS</div><div class="pggrid">' + p.buttons.map(function (b) {
+      return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '" data-p="' + p.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>';
+    }).join('') + '</div></div>';
+  }
+  if (p.tiles && p.tiles.length) {
+    h += '<div class="glass card pgcard"><div class="lab">DEVICES &amp; SENSORS</div><div class="pggrid">' + p.tiles.map(function (c) { return pageTile(c, p.i); }).join('') + '</div></div>';
+  }
+  el('pgBody').innerHTML = h || '<div class="pgempty">Nothing on this page yet.<br>Add buttons and entities in the integration\'s options, under Pages.</div>';
+  el('pgBody').style.cssText = h ? 'display:flex;flex-direction:column;gap:14px' : 'display:flex;flex:1 1 auto';
+}
+function openPage(n) {
+  var box = el('page');
+  PAGE = n;
+  renderPage();
+  if (PAGE < 0) return;
+  box.classList.remove('hidden');
+  glassify();
+  if (box.animate) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  pageIdle();
+}
+function closePage() { PAGE = -1; clearTimeout(pageTimer); el('page').classList.add('hidden'); }
+// A wall screen should find its way home: back to the dashboard after 90 s without a tap.
+function pageIdle() { clearTimeout(pageTimer); if (PAGE >= 0) pageTimer = setTimeout(function () { closePop(); closePage(); }, 90000); }
+
 function send(body) {
   return fetch(ACT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error(r.status); });
 }
 function btnTap(b) {
   if (b.classList.contains('busy') || !ACT) return;
   b.classList.add('busy'); b.classList.toggle('on');
-  send({ kind: 'button', i: +b.getAttribute('data-btn') }).then(function () { b.classList.remove('busy'); })
+  var body = { kind: 'button', i: +b.getAttribute('data-btn') };
+  if (b.hasAttribute('data-p')) body.p = +b.getAttribute('data-p');
+  send(body).then(function () { b.classList.remove('busy'); })
     .catch(function () { b.classList.remove('busy'); b.classList.toggle('on'); });
 }
 
 // ---------- popouts ----------
-var popTimer = null, popChip = -1;
+var popTimer = null, popChip = -1, popPage = -1;
 function popHead(title) { return '<div class="ph"><div class="lab">' + esc(title) + '</div><div class="x">Tap to close</div></div>'; }
 var POPS = {
   hours: function (d) {
@@ -590,7 +687,8 @@ var POPS = {
       (d.events_more > 0 ? '<div class="note">and ' + d.events_more + ' more in the calendar</div>' : '');
   },
   chip: function (d) {
-    var c = (d.chips || [])[popChip];
+    var src = popPage >= 0 ? ((d.pages || [])[popPage] || {}).tiles : d.chips;
+    var c = (src || [])[popChip];
     if (!c) return popHead('');
     var ic = c.icon === 'gate' ? gateSvg(c.gate || 'closed', 44) : svg(c.icon, 40);
     var cap = function (s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -636,7 +734,7 @@ function openPop(kind) {
   if (card.animate) card.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   clearTimeout(popTimer); popTimer = setTimeout(closePop, 30000);
 }
-function closePop() { clearTimeout(popTimer); popWarm = null; popChip = -1; var c = el('pop').classList; c.add('hidden'); c.remove('warm'); }
+function closePop() { clearTimeout(popTimer); popWarm = null; popChip = -1; popPage = -1; var c = el('pop').classList; c.add('hidden'); c.remove('warm'); }
 var popY = 0, popDrag = null, popDragAt = 0;
 function popMin() { return Math.min(0, el('popScroll').clientHeight - el('popBody').offsetHeight); }
 function popSet(y, ms) { var b = el('popBody'); b.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2, .8, .2, 1)' : 'none'; b.style.transform = y ? 'translate3d(0,' + y.toFixed(1) + 'px,0)' : 'none'; popY = y; }
@@ -668,7 +766,9 @@ function popAction(b) {
   if (row.classList.contains('busy') || !ACT) return;
   row.classList.add('busy'); b.classList.add('sent'); lab.textContent = 'Sent';
   clearTimeout(popTimer);
-  send({ kind: 'chip', i: popChip, a: b.getAttribute('data-act') }).then(function () { popTimer = setTimeout(closePop, 2000); })
+  var body = { kind: 'chip', i: popChip, a: b.getAttribute('data-act') };
+  if (popPage >= 0) body.p = popPage;
+  send(body).then(function () { popTimer = setTimeout(closePop, 2000); })
     .catch(function () {
       row.classList.remove('busy'); b.classList.remove('sent'); lab.textContent = was;
       msg.textContent = 'Couldn\'t reach Home Assistant, try again'; msg.classList.remove('hidden');
@@ -693,6 +793,7 @@ el('root').addEventListener('click', function (e) {
   var t = e.target;
   if (t.closest('#banner')) { hideBanner(); return; }
   if (t.closest('#welcome')) { renderWelcome(null); if (ACT) send({ kind: 'welcome' }).catch(function () {}); return; }
+  pageIdle();
   if (popOpen()) {
     if (Date.now() - popDragAt < 400) return;
     var b = t.closest('.act'), w = t.closest('[data-wall]');
@@ -703,18 +804,24 @@ el('root').addEventListener('click', function (e) {
     } else if (b) popAction(b); else closePop();
     return;
   }
+  if (t.closest('[data-back]')) { closePage(); return; }
+  var pg = t.closest('[data-page]');
+  if (pg) { openPage(+pg.getAttribute('data-page')); return; }
   if (t.closest('#exit')) { exitToHome(); return; }
   var nt = t.closest('[data-note]');
   if (nt) { if (ACT) send({ kind: 'note', id: nt.getAttribute('data-note') }).catch(function () {}); return; }
   var bt = t.closest('[data-btn]');
   if (bt) { btnTap(bt); return; }
   var p = t.closest('[data-pop]');
-  if (p) { if (p.hasAttribute('data-i')) popChip = +p.getAttribute('data-i'); openPop(p.getAttribute('data-pop')); }
+  if (p) {
+    if (p.hasAttribute('data-i')) { popChip = +p.getAttribute('data-i'); popPage = p.hasAttribute('data-p') ? +p.getAttribute('data-p') : -1; }
+    openPop(p.getAttribute('data-pop'));
+  }
 });
 // Finger down: a highlight straight away; a popout is laid out while the finger is still on the glass.
 var pressed = null, coolTimer = null;
 el('root').addEventListener('pointerdown', function (e) {
-  var hit = e.target.closest('[data-btn], [data-pop], [data-note], #exit, .act, [data-wall]');
+  var hit = e.target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], #exit, .act, [data-wall]');
   if (!hit) return;
   pressed = hit;
   var fx = el('tapfx'), r = hit.getBoundingClientRect(), s = fx.style;
@@ -810,6 +917,7 @@ function render(d) {
   if (changed('welcome', d.welcome)) renderWelcome(d.welcome);
   if (changed('notes', d.notices)) { renderNotes(d.notices); touched = true; }
   if (changed('chips', d.chips)) { el('chips').innerHTML = renderChips(d.chips); touched = true; }
+  if (changed('pages', d.pages)) { renderPages(d.pages); if (PAGE >= 0) renderPage(); touched = true; }
   if (touched) glassify();
   reveal();
 }

@@ -39,6 +39,32 @@
   "options": {
     "step": {
       "init": {
+        "title": "Arcane Screen options",
+        "menu_options": {
+          "main": "Main screen (weather, calendars, chips, buttons, …)",
+          "pages": "Pages (the row of buttons above the chips)"
+        }
+      },
+      "pages": {
+        "title": "Pages",
+        "description": "Each page is a button in a row above the chips. Tapping it opens a clean screen with its own buttons and entities. Pick a page to change, or add a new one (up to 7).",
+        "data": {
+          "page": "Page"
+        }
+      },
+      "page": {
+        "title": "Page: {page}",
+        "description": "Big buttons toggle lights and switches, or run scripts and scenes. Entities show as tiles with their state (sensors, alarm, covers, climate…); a tap opens a card with the same controls as a chip.",
+        "data": {
+          "name": "Name on the button",
+          "icon": "Icon",
+          "buttons": "Big buttons (up to 8)",
+          "tiles": "Entities and sensors (up to 12)",
+          "position": "Position in the row",
+          "delete": "Delete this page"
+        }
+      },
+      "main": {
         "title": "What the screen shows",
         "data": {
           "weather": "Weather",
@@ -59,10 +85,40 @@
     },
     "error": {
       "too_many_chips": "Pick 8 or fewer.",
-      "too_many_buttons": "Pick 6 or fewer."
+      "too_many_buttons": "Pick 6 or fewer.",
+      "too_many_pages": "There are already 7 pages: change or delete one.",
+      "too_many_page_buttons": "Pick 8 or fewer.",
+      "too_many_tiles": "Pick 12 or fewer."
     }
   },
   "selector": {
+    "page_icon": {
+      "options": {
+        "grid": "Grid",
+        "home": "House",
+        "bulb": "Light bulb",
+        "power": "Power",
+        "fan": "Fan",
+        "thermo": "Thermometer",
+        "flame": "Flame",
+        "snow": "Snowflake",
+        "drop": "Water drop",
+        "bolt": "Lightning bolt",
+        "shield": "Shield",
+        "lock": "Lock",
+        "door": "Door",
+        "garage": "Garage",
+        "blinds": "Blinds",
+        "window": "Window",
+        "person": "Person",
+        "note": "Music",
+        "play": "Play",
+        "sun": "Sun",
+        "leaf": "Leaf",
+        "battery": "Battery",
+        "bell": "Bell"
+      }
+    },
     "platform": {
       "options": {
         "hikvision": "Hikvision indoor station",

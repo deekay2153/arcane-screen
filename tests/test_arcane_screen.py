@@ -112,6 +112,43 @@ async def test_feed_and_act(hass: HomeAssistant, hass_client_no_auth, no_screen)
     resp.close()
 
 
+async def test_pages(hass: HomeAssistant, hass_client_no_auth, no_screen) -> None:
+    entry = await _setup(
+        hass,
+        {"pages": [{"name": "Living room", "icon": "home", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power", "lock.front"]},
+                   {"name": "Empty", "icon": "nope", "buttons": [], "tiles": []}]},
+    )
+    mgr = hass.data[DOMAIN][entry.entry_id]
+    pages = mgr.build()["pages"]
+    assert [p["name"] for p in pages] == ["Living room", "Empty"]
+    assert pages[1]["icon"] == "grid"                       # unknown icons fall back
+    assert pages[0]["buttons"][0]["name"] == "Lounge lamp" and pages[0]["tiles"][0]["text"] == "2.4 kW"
+    client = await hass_client_no_auth()
+    url = f"/api/arcane_screen/act/{KEY}/{entry.entry_id}"
+    assert (await client.post(url, json={"kind": "button", "i": 0, "p": 0})).status == 200
+    await hass.async_block_till_done()
+    assert hass.states.get("input_boolean.lamp").state == "on"
+    assert (await client.post(url, json={"kind": "chip", "i": 1, "p": 0, "a": "open"})).status == 409   # lock: view-only
+    assert (await client.post(url, json={"kind": "button", "i": 0, "p": 1})).status == 409               # nothing there
+    assert (await client.post(url, json={"kind": "button", "i": 0, "p": 5})).status == 409               # no such page
+
+
+async def test_options_pages(hass: HomeAssistant, no_screen) -> None:
+    entry = await _setup(hass, {"chips": ["sensor.power"]})
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    assert r["type"] is FlowResultType.MENU
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "pages"})
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"page": "new"})
+    assert r["step_id"] == "page"
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"name": "Garden", "icon": "leaf", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power"]}
+    )
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["chips"] == ["sensor.power"]       # the main screen's options are kept
+    assert entry.options["pages"][0]["name"] == "Garden"
+
+
 async def test_static_page(hass: HomeAssistant, hass_client_no_auth, no_screen) -> None:
     await _setup(hass, {})
     client = await hass_client_no_auth()

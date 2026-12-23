@@ -43,7 +43,12 @@ from .const import (
     FEED_URL,
     MAX_BUTTONS,
     MAX_CHIPS,
+    MAX_PAGE_BUTTONS,
+    MAX_PAGE_TILES,
+    MAX_PAGES,
     OPT_BUTTONS,
+    OPT_PAGES,
+    PAGE_ICONS,
     OPT_BUTTONS_WHEN,
     OPT_CALENDARS,
     OPT_CALL,
@@ -129,6 +134,22 @@ class ScreenManager:
     def buttons(self) -> list[str]:
         return list(self.opts.get(OPT_BUTTONS, []))[:MAX_BUTTONS]
 
+    @property
+    def pages(self) -> list[dict[str, Any]]:
+        """The row of page buttons above the chips; each page has its own buttons and tiles."""
+        out: list[dict[str, Any]] = []
+        for p in list(self.opts.get(OPT_PAGES, []) or [])[:MAX_PAGES]:
+            if not isinstance(p, dict):
+                continue
+            icon = str(p.get("icon") or "grid")
+            out.append({
+                "name": str(p.get("name") or "Page"),
+                "icon": icon if icon in PAGE_ICONS else "grid",
+                "buttons": [str(e) for e in (p.get("buttons") or [])][:MAX_PAGE_BUTTONS],
+                "tiles": [str(e) for e in (p.get("tiles") or [])][:MAX_PAGE_TILES],
+            })
+        return out
+
     def page_url(self) -> str:
         base = self.entry.data[CONF_HA_URL].rstrip("/")
         eid = self.entry.entry_id
@@ -145,6 +166,8 @@ class ScreenManager:
         if isinstance(saved, dict):
             self.notices = {k: v for k, v in saved.items() if isinstance(v, dict)}
         watched = set(self.chips) | set(self.buttons) | {"sun.sun"}
+        for p in self.pages:
+            watched |= set(p["buttons"]) | set(p["tiles"])
         for k in (OPT_WEATHER, OPT_BUTTONS_WHEN, OPT_CALL):
             if self.opts.get(k):
                 watched.add(self.opts[k])
@@ -414,6 +437,18 @@ class ScreenManager:
         show_buttons = not when or (self.hass.states.get(when) and self.hass.states.get(when).state == "on")
         if show_buttons and self.buttons:
             data["buttons"] = [button_for(self.hass.states.get(e), e, i) for i, e in enumerate(self.buttons)]
+        if pages := self.pages:
+            entrances = bool(self.opts.get(OPT_OPEN_ENTRANCES, False))
+            data["pages"] = [
+                {
+                    "i": n,
+                    "name": _short(p["name"]),
+                    "icon": p["icon"],
+                    "buttons": [button_for(self.hass.states.get(e), e, i) for i, e in enumerate(p["buttons"])],
+                    "tiles": [chip_for(self.hass.states.get(e), e, i, entrances) for i, e in enumerate(p["tiles"])],
+                }
+                for n, p in enumerate(pages)
+            ]
         if self.notices:
             data["notices"] = list(self.notices.values())
         if self.welcome:
@@ -452,19 +487,32 @@ class ScreenManager:
             i = int(body.get("i"))
         except (TypeError, ValueError):
             return False
-        if kind == "chip" and 0 <= i < len(self.chips):
-            eid = self.chips[i]
+        page: dict[str, Any] | None = None
+        if body.get("p") is not None:
+            # a tap on one of the extra pages (opened from the row above the chips)
+            try:
+                p = int(body.get("p"))
+            except (TypeError, ValueError):
+                return False
+            pages = self.pages
+            if not 0 <= p < len(pages):
+                return False
+            page = pages[p]
+        chips = page["tiles"] if page else self.chips
+        buttons = page["buttons"] if page else self.buttons
+        if kind == "chip" and 0 <= i < len(chips):
+            eid = chips[i]
             allowed = {a["a"] for a in actions_for(self.hass.states.get(eid), eid, bool(self.opts.get(OPT_OPEN_ENTRANCES, False)))}
             act = body.get("a")
             if act not in allowed:
                 return False
-        elif kind == "button" and 0 <= i < len(self.buttons):
-            eid = self.buttons[i]
+        elif kind == "button" and 0 <= i < len(buttons):
+            eid = buttons[i]
             if eid.split(".")[0] not in BUTTON_DOMAINS:
                 return False
             act = "press" if eid.split(".")[0] in PRESS_DOMAINS else "toggle"
             when = self.opts.get(OPT_BUTTONS_WHEN)
-            if when and not (self.hass.states.get(when) and self.hass.states.get(when).state == "on"):
+            if page is None and when and not (self.hass.states.get(when) and self.hass.states.get(when).state == "on"):
                 return False
         else:
             return False
