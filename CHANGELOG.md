@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4.3
+
+- Increased ADB command and file-transfer timeouts from 30 to 45 seconds for slower screens during PiPup installation.
+
 ## 0.1.4.2
 
 - Moved the PiPup Android notification enable / block control into each screen's options. It applies through ADB when the screen starts or its options are reloaded.

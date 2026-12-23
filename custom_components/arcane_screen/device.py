@@ -33,7 +33,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 MIN_SDK = 23            # PiPup 0.31 needs Android 6.0 or newer
-SHELL_WAIT = 30.0       # seconds; slow screens can take well over 9 s to answer "dumpsys" or "pm install"
+SHELL_WAIT = 45.0       # seconds; some screens need extra time to transfer or install PiPup
 
 RESTART_CMDS = (
     f"am force-stop {PIPUP_PACKAGE}",
