@@ -58,8 +58,12 @@
         "data": {
           "name": "Name on the button",
           "icon": "Icon",
-          "buttons": "Big buttons (up to 8)",
-          "tiles": "Entities and sensors (up to 12)",
+          "buttons": "Big buttons (unlimited, up to 7 per row)",
+          "tiles": "Entities and sensors (unlimited, up to 7 per row)",
+          "header": "Optional buttons header",
+          "button_rows": "Button row sizes (JSON, e.g. [5,7])",
+          "tile_header": "Optional entities header",
+          "tile_rows": "Entity row sizes (JSON, e.g. [5,7])",
           "position": "Position in the row",
           "delete": "Delete this page"
         }
@@ -70,8 +74,11 @@
           "weather": "Weather",
           "weather_hourly": "Hourly weather (optional, if your provider keeps hourly on a separate entity)",
           "calendars": "Calendars (Up next)",
-          "chips": "Chips along the bottom (up to 8)",
-          "buttons": "Big buttons (up to 6, replace the week forecast)",
+          "chips": "Chips along the bottom (unlimited)",
+          "buttons": "Big buttons (unlimited, up to 7 per row; replace the week forecast)",
+          "script_data": "Script data (JSON object keyed by script entity ID)",
+          "button_rows": "Button row sizes (JSON, e.g. [5,7])",
+          "tile_rows": "Chip row sizes (JSON, e.g. [5,7])",
           "buttons_when": "Show the big buttons only while this is on (optional)",
           "call_entity": "Intercom call entity (optional): the dashboard steps aside while it isn't idle",
           "clock_24h": "24-hour clock",
@@ -84,11 +91,12 @@
       }
     },
     "error": {
-      "too_many_chips": "Pick 8 or fewer.",
-      "too_many_buttons": "Pick 6 or fewer.",
+      "too_many_chips": "Too many chips.",
+      "too_many_buttons": "Too many buttons.",
       "too_many_pages": "There are already 7 pages: change or delete one.",
-      "too_many_page_buttons": "Pick 8 or fewer.",
-      "too_many_tiles": "Pick 12 or fewer."
+      "too_many_page_buttons": "Too many page buttons.",
+      "too_many_tiles": "Too many entities.",
+      "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7, and script data as a JSON object."
     }
   },
   "selector": {

@@ -128,11 +128,11 @@ class ScreenManager:
 
     @property
     def chips(self) -> list[str]:
-        return list(self.opts.get(OPT_CHIPS, []))[:MAX_CHIPS]
+        return list(self.opts.get(OPT_CHIPS, []))
 
     @property
     def buttons(self) -> list[str]:
-        return list(self.opts.get(OPT_BUTTONS, []))[:MAX_BUTTONS]
+        return list(self.opts.get(OPT_BUTTONS, []))
 
     @property
     def pages(self) -> list[dict[str, Any]]:
@@ -145,8 +145,8 @@ class ScreenManager:
             out.append({
                 "name": str(p.get("name") or "Page"),
                 "icon": icon if icon in PAGE_ICONS else "grid",
-                "buttons": [str(e) for e in (p.get("buttons") or [])][:MAX_PAGE_BUTTONS],
-                "tiles": [str(e) for e in (p.get("tiles") or [])][:MAX_PAGE_TILES],
+                "buttons": [str(e) for e in (p.get("buttons") or [])],
+                "tiles": [str(e) for e in (p.get("tiles") or [])],
             })
         return out
 
@@ -508,15 +508,33 @@ class ScreenManager:
                 return False
         elif kind == "button" and 0 <= i < len(buttons):
             eid = buttons[i]
-            if eid.split(".")[0] not in BUTTON_DOMAINS:
-                return False
-            act = "press" if eid.split(".")[0] in PRESS_DOMAINS else "toggle"
+            domain = eid.split(".")[0]
+            if domain in PRESS_DOMAINS:
+                act = "press"
+            elif domain == "cover":
+                st = self.hass.states.get(eid)
+                act = "close" if st and st.state in ("open", "opening") else "open"
+            elif body.get("hold") and domain == "light":
+                act = "hold"
+            else:
+                act = "toggle"
             when = self.opts.get(OPT_BUTTONS_WHEN)
             if page is None and when and not (self.hass.states.get(when) and self.hass.states.get(when).state == "on"):
                 return False
         else:
             return False
-        await call_action(self.hass, eid, act)
+        if act == "press" and eid.split(".")[0] == "script":
+            extra = (self.opts.get("script_data") or {}).get(eid, {})
+            await call_action(
+                self.hass,
+                eid,
+                act,
+                {"entity_id": eid, "variables": extra if isinstance(extra, dict) else {}},
+            )
+        elif act == "hold" and eid.split(".")[0] == "light":
+            await self.hass.services.async_call("light", "turn_on", {"entity_id": eid, "brightness_step": 15}, blocking=False)
+        else:
+            await call_action(self.hass, eid, act)
         return True
 
     # ------------------------------------------------------------------ notices
@@ -639,15 +657,15 @@ SERVICES = {
 }
 
 
-async def call_action(hass: HomeAssistant, eid: str, act: str) -> None:
+async def call_action(hass: HomeAssistant, eid: str, act: str, data: dict[str, Any] | None = None) -> None:
     domain = eid.split(".")[0]
     if act == "toggle":
-        await hass.services.async_call("homeassistant", "toggle", {"entity_id": eid}, blocking=False)
+        await hass.services.async_call("homeassistant", "toggle", data or {"entity_id": eid}, blocking=False)
     elif act == "press":
         svc = {"script": "turn_on", "scene": "turn_on", "button": "press", "input_button": "press"}[domain]
-        await hass.services.async_call(domain, svc, {"entity_id": eid}, blocking=False)
+        await hass.services.async_call(domain, svc, data or {"entity_id": eid}, blocking=False)
     else:
-        await hass.services.async_call(domain, SERVICES[act], {"entity_id": eid}, blocking=False)
+        await hass.services.async_call(domain, SERVICES[act], data or {"entity_id": eid}, blocking=False)
 
 
 def chip_for(st: State | None, eid: str, i: int, entrances: bool = False) -> dict[str, Any]:

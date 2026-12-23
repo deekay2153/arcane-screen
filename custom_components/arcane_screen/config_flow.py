@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import secrets
 from typing import Any
 
@@ -217,19 +218,27 @@ class ArcaneScreenOptions(OptionsFlow):
             elif len(user_input.get("tiles", [])) > MAX_PAGE_TILES:
                 errors["tiles"] = "too_many_tiles"
             else:
-                page = {
-                    "name": str(user_input.get("name") or "").strip() or "Page",
-                    "icon": user_input.get("icon") or "grid",
-                    "buttons": list(user_input.get("buttons", [])),
-                    "tiles": list(user_input.get("tiles", [])),
-                }
-                if editing:
-                    pages.pop(self._page)
-                    pos = int(user_input.get("position", self._page + 1)) - 1
+                try:
+                    page = {
+                        "name": str(user_input.get("name") or "").strip() or "Page",
+                        "icon": user_input.get("icon") or "grid",
+                        "buttons": list(user_input.get("buttons", [])),
+                        "tiles": list(user_input.get("tiles", [])),
+                        "header": user_input.get("header", "").strip(),
+                        "button_rows": _parse_rows(user_input.get("button_rows", "")),
+                        "tile_header": user_input.get("tile_header", "").strip(),
+                        "tile_rows": _parse_rows(user_input.get("tile_rows", "")),
+                    }
+                except (ValueError, json.JSONDecodeError):
+                    errors["base"] = "invalid_layout_or_script_data"
                 else:
-                    pos = len(pages)
-                pages.insert(max(0, min(pos, len(pages))), page)
-                return self.async_create_entry(data={**self.config_entry.options, OPT_PAGES: pages})
+                    if editing:
+                        pages.pop(self._page)
+                        pos = int(user_input.get("position", self._page + 1)) - 1
+                    else:
+                        pos = len(pages)
+                    pages.insert(max(0, min(pos, len(pages))), page)
+                    return self.async_create_entry(data={**self.config_entry.options, OPT_PAGES: pages})
 
         def sug(key: str) -> dict[str, Any]:
             v = cur.get(key)
@@ -240,10 +249,12 @@ class ArcaneScreenOptions(OptionsFlow):
             vol.Required("icon", default=cur.get("icon", "grid")): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=list(PAGE_ICONS), translation_key="page_icon")
             ),
-            vol.Optional("buttons", description=sug("buttons")): _entities(
-                ["light", "switch", "fan", "input_boolean", "script", "scene", "button", "input_button"], True
-            ),
+            vol.Optional("buttons", description=sug("buttons")): _entities(None, True),
             vol.Optional("tiles", description=sug("tiles")): _entities(None, True),
+            vol.Optional("header", default=cur.get("header", "")): str,
+            vol.Optional("button_rows", default=json.dumps(cur.get("button_rows", []))): str,
+            vol.Optional("tile_header", default=cur.get("tile_header", "")): str,
+            vol.Optional("tile_rows", default=json.dumps(cur.get("tile_rows", []))): str,
         }
         if editing:
             fields[vol.Required("position", default=self._page + 1)] = selector.NumberSelector(
@@ -266,7 +277,17 @@ class ArcaneScreenOptions(OptionsFlow):
                 errors[OPT_BUTTONS] = "too_many_buttons"
             else:
                 # the pages are edited on their own screen: keep them
-                return self.async_create_entry(data={**user_input, OPT_PAGES: self._pages()})
+                try:
+                    rows = _parse_rows(user_input.get("button_rows", ""))
+                    tile_rows = _parse_rows(user_input.get("tile_rows", ""))
+                    script_data = json.loads(user_input.get("script_data", "{}") or "{}")
+                    if not isinstance(script_data, dict):
+                        raise ValueError
+                except (ValueError, json.JSONDecodeError):
+                    errors["base"] = "invalid_layout_or_script_data"
+                else:
+                    return self.async_create_entry(data={**user_input, "button_rows": rows, "tile_rows": tile_rows,
+                                                         "script_data": script_data, OPT_PAGES: self._pages()})
         o = self.config_entry.options
 
         def opt(key: str, default: Any = None) -> Any:
@@ -279,9 +300,10 @@ class ArcaneScreenOptions(OptionsFlow):
                 vol.Optional(OPT_WEATHER_HOURLY, description=opt(OPT_WEATHER_HOURLY)): _entities(["weather"]),
                 vol.Optional(OPT_CALENDARS, description=opt(OPT_CALENDARS)): _entities(["calendar"], True),
                 vol.Optional(OPT_CHIPS, description=opt(OPT_CHIPS)): _entities(None, True),
-                vol.Optional(OPT_BUTTONS, description=opt(OPT_BUTTONS)): _entities(
-                    ["light", "switch", "fan", "input_boolean", "script", "scene"], True
-                ),
+                vol.Optional(OPT_BUTTONS, description=opt(OPT_BUTTONS)): _entities(None, True),
+                vol.Optional("script_data", default=json.dumps(o.get("script_data", {}))): str,
+                vol.Optional("button_rows", default=json.dumps(o.get("button_rows", []))): str,
+                vol.Optional("tile_rows", default=json.dumps(o.get("tile_rows", []))): str,
                 vol.Optional(OPT_BUTTONS_WHEN, description=opt(OPT_BUTTONS_WHEN)): _entities(["input_boolean", "binary_sensor", "switch"]),
                 vol.Optional(OPT_CALL, description=opt(OPT_CALL)): _entities(),
                 vol.Required(OPT_CLOCK_24, default=o.get(OPT_CLOCK_24, False)): bool,
@@ -293,3 +315,13 @@ class ArcaneScreenOptions(OptionsFlow):
             }
         )
         return self.async_show_form(step_id="main", data_schema=schema, errors=errors)
+
+
+def _parse_rows(value: Any) -> list[int]:
+    """Row lengths, e.g. [5, 7]. Empty means automatic rows of seven."""
+    if not value:
+        return []
+    rows = json.loads(value) if isinstance(value, str) else value
+    if not isinstance(rows, list) or any(type(n) is not int or n < 1 or n > 7 for n in rows):
+        raise ValueError("Rows must be a JSON list of numbers from 1 to 7")
+    return rows

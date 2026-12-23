@@ -57,8 +57,8 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Weather | Any weather entity. Shows now, the next 6 hours, and the week. |
 | Hourly weather | Optional. Some providers (for example the Australian BOM integration) keep the hourly forecast on a separate weather entity: pick it here, or the hourly row stays empty. |
 | Calendars | One or more calendars for "Up next" (next 7 days). |
-| Chips | Up to 8 entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
-| Big buttons | Up to 6 lights, switches, fans, scripts or scenes, shown in place of the week forecast. |
+| Chips | Any number of entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
+| Big buttons | Any number of entities from any domain, shown in place of the week forecast. Up to 7 buttons fit on each row. |
 | Show big buttons only while… | Optional on/off entity, for example a "babysitter mode" helper, so the buttons only appear when you want them. |
 | Intercom call entity | Optional. While its state isn't idle/off, the dashboard steps aside, and it comes back 5 seconds after the call ends. For Hikvision, use a call-state sensor from a Hikvision intercom integration. |
 | 24-hour clock | |
@@ -76,11 +76,31 @@ Up to 7 pages, shown as a row of buttons just above the chips. Tapping one opens
 | Option | What it does |
 |---|---|
 | Name / icon | What the button in the row shows. |
-| Big buttons | Up to 8 lights, switches, fans, helpers, scripts, scenes or buttons. A tap toggles or runs them. |
-| Entities and sensors | Up to 12 of any entity, shown as tiles with their value or state. A tap opens the same card as a chip (with on/off, open/close, run where allowed). |
+| Big buttons | Any number of entities from any domain. A tap toggles, runs, or opens/closes them where supported. Hold a light button to raise brightness. |
+| Entities and sensors | Any number of entities, shown as tiles with their value or state. A tap opens the same card as a chip (with on/off, open/close, run where allowed). |
+| Headers and row sizes | Set optional section headers. Enter row sizes as JSON, for example `[5, 7]` for five tiles on the first row and seven on the second. Rows default to seven when the list runs out. |
 | Position / delete | Move the page along the row, or remove it. |
 
 The same rules as the chips apply: locks and alarms stay view-only, and gates, garage doors and doors only get Open/Close if that option is on.
+
+### Button rows and script data
+
+On the Main screen options, choose buttons from any domain. The **Button row sizes** field accepts a JSON array with a number from 1 to 7 per row. For example, `[5, 7]` lays out five buttons on row one and seven on row two; additional buttons continue on rows of seven. The **Script data** field accepts a JSON object keyed by script entity ID. Each value is passed as variables when that script button is tapped:
+
+```json
+{
+  "script.cleaning": {
+    "option": "sweeping",
+    "segments": [4, 5, 6, 2]
+  },
+  "script.full_clean": {
+    "option": "sweeping_and_mopping",
+    "segments": [6]
+  }
+}
+```
+
+On a page, **Button row sizes** and **Entity row sizes** use the same `[5, 7]` format. Optional **Buttons header** and **Entities header** fields set the headings for those sections. Leave a row-size field empty to use seven items per row.
 
 Locks and alarm panels are always view-only: a tap shows their state but can't unlock or disarm. Gates, garage doors and doors are view-only unless you turn on the option above.
 

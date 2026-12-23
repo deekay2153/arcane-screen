@@ -112,6 +112,26 @@ async def test_feed_and_act(hass: HomeAssistant, hass_client_no_auth, no_screen)
     resp.close()
 
 
+async def test_script_button_passes_variables(hass: HomeAssistant, no_screen) -> None:
+    script_vars = {"option": "off", "segments": [21, 16, 20, 18, 17, 22, 19]}
+    entry = await _setup(
+        hass,
+        {"buttons": ["script.roborock_pro_clean"], "script_data": {"script.roborock_pro_clean": script_vars}},
+    )
+    mgr = hass.data[DOMAIN][entry.entry_id]
+    with patch.object(hass.services, "async_call", new=AsyncMock()) as async_call:
+        assert await mgr.async_page_action({"kind": "button", "i": 0})
+    async_call.assert_awaited_once_with(
+        "script",
+        "turn_on",
+        {
+            "entity_id": "script.roborock_pro_clean",
+            "variables": script_vars,
+        },
+        blocking=False,
+    )
+
+
 async def test_pages(hass: HomeAssistant, hass_client_no_auth, no_screen) -> None:
     entry = await _setup(
         hass,

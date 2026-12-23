@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.3"
+VERSION = "0.1.3.2"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -49,11 +49,11 @@ DEFAULT_RETURN_MIN = 5
 DEFAULT_WIDTH = 1024
 DEFAULT_HEIGHT = 600
 
-MAX_CHIPS = 8
-MAX_BUTTONS = 6
+MAX_CHIPS = 10000
+MAX_BUTTONS = 10000
 MAX_PAGES = 7
-MAX_PAGE_BUTTONS = 8
-MAX_PAGE_TILES = 12
+MAX_PAGE_BUTTONS = 10000
+MAX_PAGE_TILES = 10000
 PAGE_ICONS = (
     "grid", "home", "bulb", "power", "fan", "thermo", "flame", "snow", "drop", "bolt", "shield", "lock",
     "door", "garage", "blinds", "window", "person", "note", "play", "sun", "leaf", "battery", "bell",
