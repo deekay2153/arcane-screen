@@ -43,7 +43,8 @@
         "menu_options": {
           "main": "Main screen (weather, calendars, chips, buttons, …)",
           "pages": "Pages (the row of buttons above the chips)",
-          "button_display": "Customize big button names and icons",
+          "button_display": "Customize main and page buttons",
+          "tile_display": "Customize page entities and sensors",
           "script_data_ui": "Edit script variables",
           "page_layout": "Customize page rows and headers",
           "copy_config": "Export / import configuration"
@@ -70,6 +71,16 @@
         "title": "Customize button: {button}",
         "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
         "data": {"name": "Button name", "icon": "Button icon"}
+      },
+      "tile_display": {
+        "title": "Choose a page entity or sensor",
+        "description": "Select a tile from one of the pages to customize its displayed name and icon.",
+        "data": {"tile": "Page entity or sensor"}
+      },
+      "tile_display_edit": {
+        "title": "Customize page tile: {tile}",
+        "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
+        "data": {"name": "Tile name", "icon": "Tile icon"}
       },
       "script_data_ui": {
         "title": "Choose a script",

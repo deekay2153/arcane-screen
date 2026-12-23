@@ -39,6 +39,8 @@ from .const import (
     BUTTON_ICONS,
     OPT_PAGES,
     OPT_PAGE_VISIBLE,
+    OPT_PAGE_TILE_NAMES,
+    OPT_PAGE_TILE_ICONS,
     PAGE_ICONS,
     OPT_BUTTONS_WHEN,
     OPT_CALENDARS,
@@ -178,6 +180,7 @@ class ArcaneScreenOptions(OptionsFlow):
     def __init__(self) -> None:
         self._page: int | None = None     # index of the page being edited, None = a new one
         self._button_target: tuple[str, int, int] | None = None
+        self._tile_target: tuple[int, int] | None = None
         self._script_entity: str | None = None
         self._script_variable: str | None = None
         self._layout_target: tuple[int, str] | None = None
@@ -192,6 +195,8 @@ class ArcaneScreenOptions(OptionsFlow):
         menu_options = ["main", "pages", "copy_config"]
         if self._button_targets():
             menu_options.insert(2, "button_display")
+        if any(page.get("tiles") for page in self._pages()):
+            menu_options.insert(3 if self._button_targets() else 2, "tile_display")
         if self._script_entities():
             menu_options.insert(-1, "script_data_ui")
         if self._pages():
@@ -503,8 +508,8 @@ class ArcaneScreenOptions(OptionsFlow):
                 names.append("")
             while len(icons) <= button_i:
                 icons.append("")
-            names[button_i] = str(user_input["name"]).strip()
-            icons[button_i] = user_input["icon"]
+            names[button_i] = str(user_input.get("name") or "").strip()
+            icons[button_i] = str(user_input.get("icon") or "")
             if scope == "main":
                 options[OPT_BUTTON_NAMES] = names
                 options[OPT_BUTTON_ICONS] = icons
@@ -519,13 +524,70 @@ class ArcaneScreenOptions(OptionsFlow):
         return self.async_show_form(
             step_id="button_display_edit",
             data_schema=vol.Schema({
-                vol.Required("name", default=current_name): str,
-                vol.Required("icon", default=current_icon): selector.SelectSelector(
+                vol.Optional("name", default=current_name): str,
+                vol.Optional("icon", default=current_icon): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=icon_options)
                 ),
             }),
             description_placeholders={"button": button_label},
         )
+
+    def _tile_targets(self) -> list[selector.SelectOptionDict]:
+        targets = []
+        for page_i, page in enumerate(self._pages()):
+            for tile_i, entity_id in enumerate(page.get("tiles", []) or []):
+                state = self.hass.states.get(entity_id)
+                label = state.name if state else entity_id
+                targets.append(selector.SelectOptionDict(
+                    value=f"{page_i}:{tile_i}", label=f"{page.get('name') or 'Page'} · {tile_i + 1}. {label}"
+                ))
+        return targets
+
+    async def async_step_tile_display(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        targets = self._tile_targets()
+        if user_input is not None:
+            try:
+                page_i, tile_i = (int(part) for part in user_input["tile"].split(":"))
+                if page_i >= len(self._pages()) or tile_i >= len(self._pages()[page_i].get("tiles", []) or []):
+                    raise ValueError
+                self._tile_target = (page_i, tile_i)
+            except (KeyError, ValueError):
+                return await self.async_step_init()
+            return await self.async_step_tile_display_edit()
+        return self.async_show_form(step_id="tile_display", data_schema=vol.Schema({
+            vol.Required("tile"): selector.SelectSelector(selector.SelectSelectorConfig(options=targets, mode=selector.SelectSelectorMode.LIST)),
+        }))
+
+    async def async_step_tile_display_edit(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self._tile_target is None:
+            return await self.async_step_init()
+        page_i, tile_i = self._tile_target
+        pages = self._pages()
+        if page_i >= len(pages) or tile_i >= len(pages[page_i].get("tiles", []) or []):
+            return await self.async_step_tile_display()
+        page = pages[page_i]
+        names = list(page.get(OPT_PAGE_TILE_NAMES, []) or [])
+        icons = list(page.get(OPT_PAGE_TILE_ICONS, []) or [])
+        current_name = names[tile_i] if tile_i < len(names) else ""
+        current_icon = icons[tile_i] if tile_i < len(icons) else ""
+        entity_id = page["tiles"][tile_i]
+        state = self.hass.states.get(entity_id)
+        label = state.name if state else entity_id
+        if user_input is not None:
+            while len(names) <= tile_i: names.append("")
+            while len(icons) <= tile_i: icons.append("")
+            names[tile_i] = str(user_input.get("name") or "").strip()
+            icons[tile_i] = str(user_input.get("icon") or "")
+            page[OPT_PAGE_TILE_NAMES] = names
+            page[OPT_PAGE_TILE_ICONS] = icons
+            self._tile_target = None
+            return self.async_create_entry(data={**self.config_entry.options, OPT_PAGES: pages})
+        icon_options = [selector.SelectOptionDict(value="", label="Default")]
+        icon_options.extend(selector.SelectOptionDict(value=icon, label=icon) for icon in BUTTON_ICONS)
+        return self.async_show_form(step_id="tile_display_edit", data_schema=vol.Schema({
+            vol.Optional("name", default=current_name): str,
+            vol.Optional("icon", default=current_icon): selector.SelectSelector(selector.SelectSelectorConfig(options=icon_options)),
+        }), description_placeholders={"tile": label})
 
     async def async_step_copy_config(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
@@ -590,6 +652,8 @@ class ArcaneScreenOptions(OptionsFlow):
                         raise ValueError
                     page["button_names"] = _parse_button_overrides(page.get("button_names", []), len(page_buttons))
                     page["button_icons"] = _parse_button_overrides(page.get("button_icons", []), len(page_buttons), icons=True)
+                    page[OPT_PAGE_TILE_NAMES] = _parse_button_overrides(page.get(OPT_PAGE_TILE_NAMES, []), len(page.get("tiles", [])))
+                    page[OPT_PAGE_TILE_ICONS] = _parse_button_overrides(page.get(OPT_PAGE_TILE_ICONS, []), len(page.get("tiles", [])), icons=True)
                     page["button_rows"] = _parse_rows(page.get("button_rows", []))
                     page["button_row_headers"] = _parse_headers(page.get("button_row_headers", []))
                     page["tile_rows"] = _parse_rows(page.get("tile_rows", []))
@@ -657,10 +721,12 @@ class ArcaneScreenOptions(OptionsFlow):
                         "button_names": _parse_button_overrides(cur.get("button_names", []), len(user_input.get("buttons", []))),
                         "button_icons": _parse_button_overrides(cur.get("button_icons", []), len(user_input.get("buttons", [])), icons=True),
                         "tiles": list(user_input.get("tiles", [])),
-                        "header": user_input.get("header", "").strip(),
+                        OPT_PAGE_TILE_NAMES: _parse_button_overrides(cur.get(OPT_PAGE_TILE_NAMES, []), len(user_input.get("tiles", []))),
+                        OPT_PAGE_TILE_ICONS: _parse_button_overrides(cur.get(OPT_PAGE_TILE_ICONS, []), len(user_input.get("tiles", [])), icons=True),
+                        "header": str(user_input.get("header") or "").strip(),
                         "button_rows": _parse_rows(cur.get("button_rows", [])),
                         "button_row_headers": _parse_headers(cur.get("button_row_headers", [])),
-                        "tile_header": user_input.get("tile_header", "").strip(),
+                        "tile_header": str(user_input.get("tile_header") or "").strip(),
                         "tile_rows": _parse_rows(cur.get("tile_rows", [])),
                         "tile_row_headers": _parse_headers(cur.get("tile_row_headers", [])),
                     }

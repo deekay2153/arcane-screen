@@ -51,6 +51,8 @@ from .const import (
     OPT_BUTTON_ICONS,
     OPT_PAGES,
     OPT_PAGE_VISIBLE,
+    OPT_PAGE_TILE_NAMES,
+    OPT_PAGE_TILE_ICONS,
     PAGE_ICONS,
     OPT_BUTTONS_WHEN,
     OPT_CALENDARS,
@@ -161,6 +163,8 @@ class ScreenManager:
                 "button_names": [str(v) if v is not None else "" for v in (p.get("button_names") or [])],
                 "button_icons": [str(v) if v is not None else "" for v in (p.get("button_icons") or [])],
                 "tiles": [str(e) for e in (p.get("tiles") or [])],
+                OPT_PAGE_TILE_NAMES: [str(v) if v is not None else "" for v in (p.get(OPT_PAGE_TILE_NAMES) or [])],
+                OPT_PAGE_TILE_ICONS: [str(v) if v is not None else "" for v in (p.get(OPT_PAGE_TILE_ICONS) or [])],
                 "button_rows": p.get("button_rows") or [],
                 "button_row_headers": p.get("button_row_headers") or [],
                 "tile_rows": p.get("tile_rows") or [],
@@ -492,7 +496,13 @@ class ScreenManager:
                         )
                         for i, e in enumerate(p["buttons"])
                     ],
-                    "tiles": [chip_for(self.hass.states.get(e), e, i, entrances) for i, e in enumerate(p["tiles"])],
+                    "tiles": [
+                        chip_for(
+                            self.hass.states.get(e), e, i, entrances,
+                            p[OPT_PAGE_TILE_NAMES][i] if i < len(p[OPT_PAGE_TILE_NAMES]) else "",
+                            p[OPT_PAGE_TILE_ICONS][i] if i < len(p[OPT_PAGE_TILE_ICONS]) else "",
+                        ) for i, e in enumerate(p["tiles"])
+                    ],
                     "button_rows": p["button_rows"],
                     "button_row_headers": p["button_row_headers"],
                     "tile_rows": p["tile_rows"],
@@ -757,7 +767,7 @@ async def call_action(hass: HomeAssistant, eid: str, act: str, data: dict[str, A
         await hass.services.async_call(domain, SERVICES[act], data or {"entity_id": eid}, blocking=False)
 
 
-def chip_for(st: State | None, eid: str, i: int, entrances: bool = False) -> dict[str, Any]:
+def chip_for(st: State | None, eid: str, i: int, entrances: bool = False, name_override: str = "", icon_override: str = "") -> dict[str, Any]:
     domain = eid.split(".")[0]
     if st is None:
         return {"i": i, "name": eid, "icon": "dot", "text": "–", "tone": "off", "state": "missing"}
@@ -830,6 +840,12 @@ def chip_for(st: State | None, eid: str, i: int, entrances: bool = False) -> dic
         chip["text"] = f"{name}"
     if off:
         chip["tone"] = "off"
+    if name_override.strip():
+        if chip["text"] == chip["name"]:
+            chip["text"] = _short(name_override.strip())
+        chip["name"] = _short(name_override.strip())
+    if icon_override:
+        chip["icon"] = icon_override
     return chip
 
 

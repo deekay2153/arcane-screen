@@ -1,8 +1,14 @@
 # Changelog
 
+## 0.1.5.4
+
+- Added UI customization for page entity and sensor tile names and icons.
+- Renamed the big-button customization menu item to clarify it covers Main screen and page buttons.
+
 ## 0.1.5.3
 
 - Added a main-screen camera page with four live previews per page, swipe or arrow navigation, and tap to enlarge / restore.
+- Fixed clearing the optional buttons and entities headers on a page.
 
 ## 0.1.5.2
 - Added a per-page checkbox to show or hide each page on an individual screen.

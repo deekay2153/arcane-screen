@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.3"
+VERSION = "0.1.5.4"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -46,6 +46,8 @@ ENTRANCE_CLASSES = ("gate", "garage", "door")
 OPT_WIDTH = "width"
 OPT_PAGES = "pages"                 # row of page buttons above the chips; each opens its own screen
 OPT_PAGE_VISIBLE = "visible"  # whether this configured page is shown on this screen
+OPT_PAGE_TILE_NAMES = "tile_names"
+OPT_PAGE_TILE_ICONS = "tile_icons"
 OPT_HEIGHT = "height"
 
 DEFAULT_ADB_PORT = 5555
