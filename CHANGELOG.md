@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.17
+
+- Fixed Android WebView microphone capture by granting PiPup audio-routing settings permission in addition to microphone permission.
+- Updated the custom PiPup app version so the integration installs this microphone fix automatically.
+
 ## 0.1.5.16
 
 - Added an Arcane PiPup build that declares microphone permission and grants WebView audio capture only to the configured HTTPS Home Assistant origin.

@@ -96,7 +96,7 @@ The **Customize main chips** option lets you set the displayed name and icon for
 
 On the Main screen, tap the microphone button, select the configured screen(s) that should receive the message, press **Record voice**, then **Stop** and **Send**. Recordings are limited to 60 seconds and 8 MB, are held temporarily by Home Assistant, and are served only to devices on the local network using a random, short-lived URL. PiPup plays the audio as a notification sound on each selected screen.
 
-Recording needs an HTTPS Home Assistant URL. Arcane PiPup requests Android's microphone permission, which the integration grants over ADB, and limits WebView audio capture to that configured HTTPS origin. The integration's GitHub release includes the custom `PiPup.apk` and SHA-256 checksum; the release workflow builds it from the pinned PiPup v0.31.0 source. When this Arcane PiPup build first replaces the official-signed version, Android requires an uninstall and reinstall; that resets PiPup's local app data. Arcane Screen reapplies its PiPup settings after installation.
+Recording needs an HTTPS Home Assistant URL. Arcane PiPup declares the Android microphone and audio-routing permissions, which the integration grants over ADB, and limits WebView audio capture to that configured HTTPS origin. The integration's GitHub release includes the custom `PiPup.apk` and SHA-256 checksum; the release workflow builds it from the pinned PiPup v0.31.0 source. When this Arcane PiPup build first replaces the official-signed version, Android requires an uninstall and reinstall; that resets PiPup's local app data. Arcane Screen reapplies its PiPup settings after installation.
 
 ### Button rows and script data
 
