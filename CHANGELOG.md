@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.14
+
+- Replaced the Android WebView native light color picker with an on-screen color palette.
+
 ## 0.1.5.13
 
 - Opened light controls directly when a light button is held, without relying on Android WebView to synthesize a click.

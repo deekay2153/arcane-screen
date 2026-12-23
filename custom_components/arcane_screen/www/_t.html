@@ -227,6 +227,9 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .lightctl output { min-width: 62px; text-align: right; color: var(--mut); font-size: 14px; }
 .lightctl input[type=range] { width: 100%; height: 34px; margin: 0; accent-color: #F7BD58; touch-action: pan-x; }
 .lightctl input[type=color] { width: 72px; height: 44px; padding: 3px; border: 0; border-radius: 12px; background: rgba(255,255,255,.16); }
+.lightcolors { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+.lightcolor { height: 46px; border: 0; border-radius: 13px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.32); }
+.lightcolor.selected { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px rgba(255,255,255,.5); transform: scale(.92); }
 .lightmsg { min-height: 18px; font-size: 13px; font-weight: 600; color: var(--mut); }
 .hidden { display: none !important; }
 
@@ -852,7 +855,10 @@ var POPS = {
     if (modes.some(function (mode) { return ['hs', 'rgb', 'xy', 'rgbw', 'rgbww'].indexOf(mode) >= 0; })) {
       var rgb = b.rgb_color || [255, 255, 255];
       var hex = '#' + rgb.slice(0, 3).map(function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); }).join('');
-      out += '<div class="lr"><span>Color</span><input type="color" value="' + hex + '" data-light-control="color"></div>';
+      var palette = ['#ffffff', '#fff1cc', '#ffcc66', '#ff9900', '#ff4d4d', '#ff66aa', '#d84dff', '#884dff', '#4d79ff', '#40c8ff', '#40e0c0', '#40cc66', '#a6e64d', '#e6e64d', '#999999', '#333333'];
+      out += '<div class="lr"><span>Color</span><span class="sub">Tap a color</span></div><div class="lightcolors">' + palette.map(function (color) {
+        return '<button type="button" class="lightcolor' + (color.toLowerCase() === hex.toLowerCase() ? ' selected' : '') + '" style="background:' + color + '" aria-label="Set light color" data-light-control="color" data-color="' + color + '"></button>';
+      }).join('') + '</div>';
     }
     return out + '<div class="lightmsg" id="lightMsg"></div></div>';
   },
@@ -937,7 +943,7 @@ function sendLightControl(input) {
   if (!input || !popLight || !ACT) return;
   var action = input.getAttribute('data-light-control'), value;
   if (action === 'color') {
-    var hex = input.value.replace('#', '');
+    var hex = (input.getAttribute('data-color') || input.value).replace('#', '');
     value = [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
   } else value = +input.value;
   clearTimeout(popTimer);
@@ -948,7 +954,10 @@ function sendLightControl(input) {
   send(body).then(function () {
     if (action === 'brightness') popLight.brightness = value;
     else if (action === 'color_temp') popLight.color_temp_kelvin = value;
-    else if (action === 'color') popLight.rgb_color = value;
+    else if (action === 'color') {
+      popLight.rgb_color = value;
+      Array.prototype.forEach.call(document.querySelectorAll('.lightcolor'), function (swatch) { swatch.classList.toggle('selected', swatch === input); });
+    }
     msg.textContent = 'Applied';
     popTimer = setTimeout(closePop, 30000);
   }).catch(function () {
@@ -971,6 +980,10 @@ el('root').addEventListener('input', function (e) {
 el('root').addEventListener('change', function (e) {
   var input = e.target.closest('[data-light-control]');
   if (input && popOpen()) { clearTimeout(lightInputTimer); sendLightControl(input); }
+});
+el('root').addEventListener('click', function (e) {
+  var swatch = e.target.closest('.lightcolor[data-light-control="color"]');
+  if (swatch && popOpen()) sendLightControl(swatch);
 });
 
 // ---------- exit: tell Home Assistant (it brings the page back later), and ask PiPup to close this window ----------
