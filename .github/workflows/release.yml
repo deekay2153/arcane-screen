@@ -7,6 +7,7 @@ on:
     paths:
       - custom_components/arcane_screen/manifest.json
       - tools/pipup-mic.patch
+      - .github/workflows/release.yml
   workflow_dispatch:
 
 permissions:
@@ -31,8 +32,10 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "push" && "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
             previous_version="$(git show "${EVENT_BEFORE}:${MANIFEST}" | jq -er '.version | strings | select(length > 0)')"
             if [[ "$version" == "$previous_version" ]]; then
-              echo "Manifest version is unchanged ($version); no release is needed."
-              exit 0
+              if git diff --quiet "$EVENT_BEFORE" "$GITHUB_SHA" -- tools/pipup-mic.patch .github/workflows/release.yml; then
+                echo "Manifest version is unchanged ($version); no release is needed."
+                exit 0
+              fi
             fi
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -43,7 +46,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         if: steps.version.outputs.version != ''
 
       - name: Build Arcane PiPup APK
