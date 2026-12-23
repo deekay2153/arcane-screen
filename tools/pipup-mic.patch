@@ -54,10 +54,10 @@ index 4c03b73..c1a082d 100644
                              "pipup:videofound" -> mVideoElementFound = true
 diff --git a/app/src/main/java/nl/rogro82/pipup/WebMicrophonePolicy.kt b/app/src/main/java/nl/rogro82/pipup/WebMicrophonePolicy.kt
 new file mode 100644
-index 0000000..b2210a1
+index 0000000..3cc759a
 --- /dev/null
 +++ b/app/src/main/java/nl/rogro82/pipup/WebMicrophonePolicy.kt
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,34 @@
 +package nl.rogro82.pipup
 +
 +import android.content.Context
@@ -82,8 +82,9 @@ index 0000000..b2210a1
 +        return try {
 +            val uri = Uri.parse(value)
 +            val host = uri.host ?: return null
++            val path = uri.path.orEmpty()
 +            if (uri.scheme?.lowercase() != "https" || uri.userInfo != null || uri.query != null || uri.fragment != null ||
-+                (uri.path.isNotEmpty() && uri.path != "/")) return null
++                (path.isNotEmpty() && path != "/")) return null
 +            val port = if (uri.port >= 0) ":${uri.port}" else ""
 +            "https://${host.lowercase()}$port"
 +        } catch (_: Throwable) {
