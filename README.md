@@ -82,13 +82,14 @@ Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens
 | Show this page on this screen | Check this box to show the page button on this screen. Clear it to hide the page on this screen. Each screen has its own setting, so the same page configuration can be shared across devices with different visible pages. |
 | Big buttons | Any number of entities from any domain. A tap toggles, runs, or opens/closes them where supported. Long-press a light button to open its supported brightness, color-temperature, and color controls. |
 | Button names / icons | Open **Customize big button names and icons**, select a button, then enter its display name and choose an icon. Each button can be customized separately. |
-| Entities and sensors | Any number of entities, shown as tiles with their value or state. A tap opens the same card as a chip (with on/off, open/close, run where allowed). |
+| Entities and sensors | Any number of entities, shown in compact rows with the entity name on the left and its value or state on the right. A tap opens the same card as a chip (with on/off, open/close, run where allowed). |
+| Entities per row by default | Choose 2 or 4 entity columns. Custom row sizes in **Customize page rows and headers** override this default for rows you define. |
 | Headers and row sizes | The page form has a buttons header and an entities header. Use **Customize page rows and headers** to add/edit rows, set 1–7 items per row, and add an optional heading above each row. Rows without a custom size default to seven items. |
 | Position / delete | Move the page along the row, or remove it. |
 
 The same rules as the chips apply: locks and alarms stay view-only, and gates, garage doors and doors only get Open/Close if that option is on.
 
-The **Customize main and page buttons** option lists the Main screen and page buttons together. Select a button, enter a label such as “Sweep upstairs,” and choose an icon from the list. Leave its name empty and choose **Default** to restore the entity's normal display. The **Customize page entities and sensors** option does the same for tiles on pages. These only change how items look; their actions and script data stay the same.
+The **Customize main and page buttons** option lists the Main screen and page buttons together. Select a button, enter a label such as “Sweep upstairs,” and choose an icon from the expanded list. Leave its name empty and choose **Default** to restore the entity's normal display. The **Customize page entities and sensors** option does the same for tiles on pages. These only change how items look; their actions and script data stay the same.
 
 ### Button rows and script data
 

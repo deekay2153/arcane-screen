@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.4"
+VERSION = "0.1.5.8"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -64,12 +64,18 @@ MAX_PAGE_TILES = 10000
 PAGE_ICONS = (
     "grid", "home", "bulb", "power", "fan", "thermo", "flame", "snow", "drop", "bolt", "shield", "lock",
     "door", "garage", "blinds", "window", "person", "note", "play", "sun", "leaf", "battery", "bell",
+    "car", "robot", "washer", "dishwasher", "vacuum", "tv", "music", "wifi", "signal", "server", "cpu",
+    "gauge", "clock", "calendar", "water", "shower", "plant", "flower", "recycle", "package", "mail",
+    "eye", "motion", "cat", "dog", "bed", "coffee", "book", "umbrella", "sunrise", "sunset",
 )
 BUTTON_ICONS = (
     "sun", "moon", "partly", "cloud", "rain", "storm", "fog", "snow", "flame", "thermo", "drop", "bolt",
     "battery", "leaf", "shield", "shieldon", "garage", "garageopen", "door", "window", "blinds", "lock",
     "unlock", "bulb", "fan", "power", "person", "note", "play", "alert", "bell", "truck", "bin", "check",
     "grid", "home", "dot",
+    "car", "robot", "washer", "dishwasher", "vacuum", "tv", "music", "wifi", "signal", "server", "cpu",
+    "gauge", "clock", "calendar", "water", "shower", "plant", "flower", "recycle", "package", "mail",
+    "eye", "motion", "cat", "dog", "bed", "coffee", "book", "umbrella", "sunrise", "sunset",
 )
 
 # States of the call entity that mean "no call".

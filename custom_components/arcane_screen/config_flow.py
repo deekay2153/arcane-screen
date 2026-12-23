@@ -647,6 +647,9 @@ class ArcaneScreenOptions(OptionsFlow):
                 for page in imported.get(OPT_PAGES, []):
                     if not isinstance(page, dict):
                         raise ValueError
+                    if page.get("tile_columns", 2) not in (2, 4, "2", "4"):
+                        raise ValueError
+                    page["tile_columns"] = int(page.get("tile_columns", 2))
                     page_buttons = page.get("buttons", [])
                     if not isinstance(page_buttons, list):
                         raise ValueError
@@ -721,6 +724,7 @@ class ArcaneScreenOptions(OptionsFlow):
                         "button_names": _parse_button_overrides(cur.get("button_names", []), len(user_input.get("buttons", []))),
                         "button_icons": _parse_button_overrides(cur.get("button_icons", []), len(user_input.get("buttons", [])), icons=True),
                         "tiles": list(user_input.get("tiles", [])),
+                        "tile_columns": int(user_input.get("tile_columns", 2)),
                         OPT_PAGE_TILE_NAMES: _parse_button_overrides(cur.get(OPT_PAGE_TILE_NAMES, []), len(user_input.get("tiles", []))),
                         OPT_PAGE_TILE_ICONS: _parse_button_overrides(cur.get(OPT_PAGE_TILE_ICONS, []), len(user_input.get("tiles", [])), icons=True),
                         "header": str(user_input.get("header") or "").strip(),
@@ -752,9 +756,15 @@ class ArcaneScreenOptions(OptionsFlow):
             ),
             vol.Optional("buttons", description=sug("buttons")): _entities(None, True),
             vol.Optional("tiles", description=sug("tiles")): _entities(None, True),
+            vol.Optional("tile_columns", default=str(cur.get("tile_columns", 2))): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=[
+                    selector.SelectOptionDict(value="2", label="2 columns"),
+                    selector.SelectOptionDict(value="4", label="4 columns"),
+                ])
+            ),
             vol.Optional(OPT_PAGE_VISIBLE, default=cur.get(OPT_PAGE_VISIBLE, True)): bool,
-            vol.Optional("header", default=cur.get("header", "")): str,
-            vol.Optional("tile_header", default=cur.get("tile_header", "")): str,
+            vol.Optional("header", default=None, description=sug("header")): vol.Any(str, None),
+            vol.Optional("tile_header", default=None, description=sug("tile_header")): vol.Any(str, None),
         }
         if editing:
             fields[vol.Required("position", default=self._page + 1)] = selector.NumberSelector(

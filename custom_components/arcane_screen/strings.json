@@ -130,6 +130,7 @@
           "icon": "Icon",
           "buttons": "Big buttons (unlimited, up to 7 per row)",
           "tiles": "Entities and sensors (unlimited, up to 7 per row)",
+          "tile_columns": "Entities per row by default",
           "visible": "Show this page on this screen",
           "header": "Optional buttons header",
           "tile_header": "Optional entities header",

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.5.8
+
+- Changed page entities and sensors to compact name / state rows, with a per-page default of 2 or 4 entities per row.
+
+## 0.1.5.7
+
+- Fixed optional page headers so blank values save as empty instead of restoring the previous text.
+
+## 0.1.5.6
+
+- Fixed clearing saved page buttons and entities headers in the page editor.
+
+## 0.1.5.5
+
+- Expanded the selectable button and page icons with appliance, media, network, home, and sensor symbols.
+
 ## 0.1.5.4
 
 - Added UI customization for page entity and sensor tile names and icons.
