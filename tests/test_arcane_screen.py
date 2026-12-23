@@ -206,7 +206,8 @@ async def test_static_page(hass: HomeAssistant, hass_client_no_auth, no_screen) 
     await _setup(hass, {})
     client = await hass_client_no_auth()
     r = await client.get("/arcane_screen_static/screen.html")
-    assert r.status == 200 and "EventSource" in await r.text()
+    body = await r.text()
+    assert r.status == 200 and "EventSource" in body and 'id="pageExit"' in body
 
 
 async def test_config_flow_android(hass: HomeAssistant, no_screen) -> None:

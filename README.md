@@ -73,7 +73,7 @@ To copy settings between screens, open **Export / import configuration** in the 
 
 ### Pages
 
-Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens a clean screen of its own (back arrow top left; it also goes back to the dashboard by itself after 90 seconds without a tap). For each page you choose:
+Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens a clean screen of its own (back arrow top left, exit button top right; it also goes back to the dashboard by itself after 90 seconds without a tap). For each page you choose:
 
 | Option | What it does |
 |---|---|

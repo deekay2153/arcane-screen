@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3.6
+
+- Added the main screen's exit control to every page.
+
 ## 0.1.3.5
 
 - Increased the number of pages per screen from seven to eight.
