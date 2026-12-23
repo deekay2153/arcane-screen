@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.4.8"
+VERSION = "0.1.5.3"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -30,6 +30,7 @@ PLATFORM_ANDROID = "android"
 OPT_WEATHER = "weather"
 OPT_WEATHER_HOURLY = "weather_hourly"  # optional: some providers (BOM) keep hourly on a separate entity
 OPT_CALENDARS = "calendars"
+OPT_CAMERAS = "cameras"
 OPT_CHIPS = "chips"
 OPT_BUTTONS = "buttons"
 OPT_BUTTON_NAMES = "button_names"
@@ -44,6 +45,7 @@ OPT_OPEN_ENTRANCES = "open_entrances"  # let chips open gates / garage doors / d
 ENTRANCE_CLASSES = ("gate", "garage", "door")
 OPT_WIDTH = "width"
 OPT_PAGES = "pages"                 # row of page buttons above the chips; each opens its own screen
+OPT_PAGE_VISIBLE = "visible"  # whether this configured page is shown on this screen
 OPT_HEIGHT = "height"
 
 DEFAULT_ADB_PORT = 5555

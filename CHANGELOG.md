@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.5.3
+
+- Added a main-screen camera page with four live previews per page, swipe or arrow navigation, and tap to enlarge / restore.
+
+## 0.1.5.2
+- Added a per-page checkbox to show or hide each page on an individual screen.
+
+## 0.1.5.0
+
+- Long-press a light big button to open brightness, color-temperature, and color controls supported by that light.
+
+## 0.1.4.9
+
+- Added a guided UI to edit script variables while keeping the Script data JSON field available.
+- Added a UI row editor for page button/entity row sizes and per-row headings.
+- Added a Visit link on each screen device to open its configured dashboard page in a browser.
+
 ## 0.1.4.8
 
 - Replaced JSON button name / icon overrides with a guided UI to select and customize each Main screen or page big button.

@@ -44,6 +44,8 @@
           "main": "Main screen (weather, calendars, chips, buttons, …)",
           "pages": "Pages (the row of buttons above the chips)",
           "button_display": "Customize big button names and icons",
+          "script_data_ui": "Edit script variables",
+          "page_layout": "Customize page rows and headers",
           "copy_config": "Export / import configuration"
         }
       },
@@ -69,6 +71,36 @@
         "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
         "data": {"name": "Button name", "icon": "Button icon"}
       },
+      "script_data_ui": {
+        "title": "Choose a script",
+        "description": "Choose a script used by a Main screen or page big button to add or edit variables in the UI. The Main screen's Script data JSON field remains available too.",
+        "data": {"script": "Script button"}
+      },
+      "script_variables": {
+        "title": "Script variables: {script}",
+        "description": "Choose an existing variable to edit or delete, or add a new one.",
+        "data": {"variable": "Variable"}
+      },
+      "script_variable_edit": {
+        "title": "Edit script variable: {script}",
+        "description": "Text values are sent as strings. Use JSON type for lists and objects, such as [4, 5, 6].",
+        "data": {"key": "Variable name", "value_type": "Value type", "value": "Value", "delete": "Delete this variable"}
+      },
+      "page_layout": {
+        "title": "Choose page rows to customize",
+        "description": "Select the page's buttons or entities. Then add, edit, or remove rows and set each row's item count and optional heading.",
+        "data": {"section": "Page section"}
+      },
+      "page_layout_rows": {
+        "title": "Page row layout",
+        "description": "Choose a row to edit, add another row, or save the layout.",
+        "data": {"row": "Row"}
+      },
+      "page_layout_row": {
+        "title": "Edit page row",
+        "description": "Set how many {item_type} appear in this row (up to 7) and an optional heading above it.",
+        "data": {"size": "Items in this row", "header": "Row heading", "delete": "Delete this row"}
+      },
       "export_config": {
         "title": "Export screen config",
         "description": "Copy all JSON from the field below. On the other screen, open Export / import configuration and choose Import.",
@@ -81,29 +113,27 @@
       },
       "page": {
         "title": "Page: {page}",
-        "description": "Big buttons toggle lights and switches, or run scripts and scenes. Button names and icons are optional JSON string lists aligned with the selected button order; use an empty string to keep a default. Entities show as tiles with their state (sensors, alarm, covers, climate…); a tap opens a card with the same controls as a chip.",
+        "description": "Big buttons toggle lights and switches, or run scripts and scenes. Customize their names and icons from the options menu. Entities show as tiles with their state (sensors, alarm, covers, climate…); a tap opens a card with the same controls as a chip.",
         "data": {
           "name": "Name on the button",
           "icon": "Icon",
           "buttons": "Big buttons (unlimited, up to 7 per row)",
           "tiles": "Entities and sensors (unlimited, up to 7 per row)",
+          "visible": "Show this page on this screen",
           "header": "Optional buttons header",
-          "button_rows": "Button row sizes (JSON, e.g. [5,7])",
-          "button_row_headers": "Button row headers (JSON, e.g. [\"\",\"Upstairs\"])",
           "tile_header": "Optional entities header",
-          "tile_rows": "Entity row sizes (JSON, e.g. [5,7])",
-          "tile_row_headers": "Entity row headers (JSON, e.g. [\"\",\"Upstairs\"])",
           "position": "Position in the row",
           "delete": "Delete this page"
         }
       },
       "main": {
         "title": "What the screen shows",
-        "description": "Use Customize big button names and icons to set a separate name and icon for each big button.",
+        "description": "Use Customize big button names and icons to set a separate name and icon for each big button. Edit script variables from the options menu, or use the JSON field below.",
         "data": {
           "weather": "Weather",
           "weather_hourly": "Hourly weather (optional, if your provider keeps hourly on a separate entity)",
           "calendars": "Calendars (Up next)",
+          "cameras": "Cameras (camera page)",
           "chips": "Chips along the bottom (up to 8)",
           "buttons": "Big buttons (up to 6; replace the week forecast)",
           "script_data": "Script data (JSON object keyed by script entity ID)",
@@ -125,7 +155,8 @@
       "too_many_pages": "There are already 8 pages: change or delete one.",
       "too_many_page_buttons": "Too many page buttons.",
       "too_many_tiles": "Too many entities.",
-      "invalid_layout_or_script_data": "Check row sizes, row headers, script data, and button name/icon overrides. Overrides must be JSON string lists aligned with button order; icons must use a supported icon name.",
+      "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7, row headers as a JSON list of strings, and script data as a JSON object.",
+      "invalid_script_variable": "Enter a variable name and a value that matches its selected type.",
       "invalid_import": "That configuration JSON is invalid or contains unsupported options. Export it again from another Arcane Screen entry."
     }
   },
@@ -165,6 +196,9 @@
         "hikvision": "Hikvision indoor station",
         "android": "Other Android screen"
       }
+    },
+    "script_value_type": {
+      "options": {"text": "Text", "number": "Number", "boolean": "True / false", "json": "JSON (list or object)"}
     }
   },
   "entity": {

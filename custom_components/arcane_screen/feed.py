@@ -161,8 +161,9 @@ class CamView(HomeAssistantView):
         from homeassistant.components import camera  # noqa: PLC0415 - only needed for this view
 
         mgr = _find(request, key, screen)
+        source = request.query.get("source", "welcome")
         try:
-            eid = mgr.welcome_camera(int(i)) if mgr else None
+            eid = (mgr.configured_camera(int(i)) if source == "main" else mgr.welcome_camera(int(i))) if mgr else None
         except ValueError:
             eid = None
         if eid is None:
@@ -175,7 +176,8 @@ class CamView(HomeAssistantView):
             width = 640
 
         async def frame() -> bytes | None:
-            if mgr.welcome_camera(int(i)) != eid:
+            current = mgr.configured_camera(int(i)) if source == "main" else mgr.welcome_camera(int(i))
+            if current != eid:
                 return None
             try:
                 return (await camera.async_get_image(hass, eid, timeout=10, width=width)).content

@@ -38,9 +38,11 @@ from .const import (
     OPT_BUTTON_ICONS,
     BUTTON_ICONS,
     OPT_PAGES,
+    OPT_PAGE_VISIBLE,
     PAGE_ICONS,
     OPT_BUTTONS_WHEN,
     OPT_CALENDARS,
+    OPT_CAMERAS,
     OPT_CALL,
     OPT_CHIPS,
     OPT_CLOCK_24,
@@ -176,12 +178,266 @@ class ArcaneScreenOptions(OptionsFlow):
     def __init__(self) -> None:
         self._page: int | None = None     # index of the page being edited, None = a new one
         self._button_target: tuple[str, int, int] | None = None
+        self._script_entity: str | None = None
+        self._script_variable: str | None = None
+        self._layout_target: tuple[int, str] | None = None
+        self._layout_rows: list[int] = []
+        self._layout_headers: list[str] = []
+        self._layout_row_index: int | None = None
 
     def _pages(self) -> list[dict[str, Any]]:
         return [dict(p) for p in (self.config_entry.options.get(OPT_PAGES) or []) if isinstance(p, dict)]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["main", "pages", "button_display", "copy_config"])
+        menu_options = ["main", "pages", "copy_config"]
+        if self._button_targets():
+            menu_options.insert(2, "button_display")
+        if self._script_entities():
+            menu_options.insert(-1, "script_data_ui")
+        if self._pages():
+            menu_options.insert(-1, "page_layout")
+        return self.async_show_menu(step_id="init", menu_options=menu_options)
+
+    def _script_entities(self) -> list[selector.SelectOptionDict]:
+        entity_ids = list(self.config_entry.options.get(OPT_BUTTONS, []) or [])
+        for page in self._pages():
+            entity_ids.extend(page.get("buttons", []) or [])
+        options = []
+        for entity_id in dict.fromkeys(eid for eid in entity_ids if isinstance(eid, str) and eid.startswith("script.")):
+            state = self.hass.states.get(entity_id)
+            options.append(selector.SelectOptionDict(value=entity_id, label=state.name if state else entity_id))
+        return options
+
+    async def async_step_script_data_ui(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        targets = self._script_entities()
+        if user_input is not None:
+            self._script_entity = user_input["script"]
+            return await self.async_step_script_variables()
+        return self.async_show_form(
+            step_id="script_data_ui",
+            data_schema=vol.Schema({
+                vol.Required("script"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=targets, mode=selector.SelectSelectorMode.LIST)
+                ),
+            }) if targets else vol.Schema({}),
+        )
+
+    async def async_step_script_variables(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self._script_entity is None:
+            return await self.async_step_init()
+        script_data = self.config_entry.options.get("script_data", {})
+        current = script_data.get(self._script_entity, {}) if isinstance(script_data, dict) else {}
+        variables = list(current) if isinstance(current, dict) else []
+        choices = [selector.SelectOptionDict(value="new", label="+ Add a variable")]
+        choices.extend(selector.SelectOptionDict(value=f"existing:{i}", label=str(key)) for i, key in enumerate(variables))
+        if user_input is not None:
+            choice = user_input["variable"]
+            if choice == "new":
+                self._script_variable = None
+            else:
+                try:
+                    self._script_variable = variables[int(choice.split(":", 1)[1])]
+                except (ValueError, IndexError):
+                    return await self.async_step_script_data_ui()
+            return await self.async_step_script_variable_edit()
+        return self.async_show_form(
+            step_id="script_variables",
+            data_schema=vol.Schema({
+                vol.Required("variable"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=choices, mode=selector.SelectSelectorMode.LIST)
+                ),
+            }),
+            description_placeholders={"script": self._script_entity},
+        )
+
+    async def async_step_script_variable_edit(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self._script_entity is None:
+            return await self.async_step_init()
+        errors: dict[str, str] = {}
+        options = dict(self.config_entry.options)
+        all_data = options.get("script_data", {})
+        script_values = all_data.get(self._script_entity, {}) if isinstance(all_data, dict) else {}
+        current = dict(script_values) if isinstance(script_values, dict) else {}
+        existing_value = current.get(self._script_variable) if self._script_variable is not None else ""
+        current_type = (
+            "boolean" if isinstance(existing_value, bool)
+            else "number" if isinstance(existing_value, (int, float))
+            else "text" if isinstance(existing_value, str)
+            else "json"
+        )
+        if user_input is not None:
+            key = str(user_input.get("key") or "").strip()
+            if user_input.get("delete") and self._script_variable is not None:
+                current.pop(self._script_variable, None)
+            elif not key:
+                errors["base"] = "invalid_script_variable"
+            else:
+                try:
+                    value_type = user_input["value_type"]
+                    raw = user_input.get("value", "")
+                    if value_type == "text":
+                        value: Any = raw
+                    else:
+                        value = json.loads(raw)
+                        if value_type == "number" and type(value) not in (int, float):
+                            raise ValueError
+                        if value_type == "boolean" and type(value) is not bool:
+                            raise ValueError
+                except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+                    errors["base"] = "invalid_script_variable"
+                else:
+                    if self._script_variable and self._script_variable != key:
+                        current.pop(self._script_variable, None)
+                    current[key] = value
+            if not errors:
+                all_data = dict(all_data) if isinstance(all_data, dict) else {}
+                all_data[self._script_entity] = current
+                options["script_data"] = all_data
+                self._script_entity = None
+                self._script_variable = None
+                return self.async_create_entry(data=options)
+        default_value = (
+            existing_value if isinstance(existing_value, str)
+            else json.dumps(existing_value, ensure_ascii=False) if self._script_variable is not None else ""
+        )
+        fields: dict[Any, Any] = {
+            vol.Required("key", default=self._script_variable or ""): str,
+            vol.Required("value_type", default=current_type): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=["text", "number", "boolean", "json"], translation_key="script_value_type")
+            ),
+            vol.Required("value", default=default_value): selector.TextSelector(
+                selector.TextSelectorConfig(multiline=True)
+            ),
+        }
+        if self._script_variable is not None:
+            fields[vol.Required("delete", default=False)] = bool
+        return self.async_show_form(
+            step_id="script_variable_edit",
+            data_schema=vol.Schema(fields),
+            errors=errors,
+            description_placeholders={"script": self._script_entity},
+        )
+
+    async def async_step_page_layout(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        pages = self._pages()
+        choices = []
+        for i, page in enumerate(pages):
+            name = page.get("name") or f"Page {i + 1}"
+            choices.append(selector.SelectOptionDict(value=f"{i}:buttons", label=f"{name} · Buttons"))
+            choices.append(selector.SelectOptionDict(value=f"{i}:tiles", label=f"{name} · Entities"))
+        if user_input is not None:
+            try:
+                page_i_text, section = user_input["section"].split(":", 1)
+                page_i = int(page_i_text)
+                page = pages[page_i]
+                if section not in ("buttons", "tiles"):
+                    raise ValueError
+            except (KeyError, ValueError, IndexError):
+                return await self.async_step_init()
+            rows_key = "button_rows" if section == "buttons" else "tile_rows"
+            headers_key = "button_row_headers" if section == "buttons" else "tile_row_headers"
+            try:
+                self._layout_rows = _parse_rows(page.get(rows_key, []))
+                self._layout_headers = _parse_headers(page.get(headers_key, []))[:len(self._layout_rows)]
+                self._layout_headers.extend([""] * (len(self._layout_rows) - len(self._layout_headers)))
+            except (ValueError, json.JSONDecodeError):
+                self._layout_rows, self._layout_headers = [], []
+            self._layout_target = (page_i, section)
+            return await self.async_step_page_layout_rows()
+        return self.async_show_form(
+            step_id="page_layout",
+            data_schema=vol.Schema({
+                vol.Required("section"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=choices, mode=selector.SelectSelectorMode.LIST)
+                ),
+            }) if choices else vol.Schema({}),
+        )
+
+    async def async_step_page_layout_rows(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self._layout_target is None:
+            return await self.async_step_init()
+        if user_input is not None:
+            selection = user_input["row"]
+            if selection == "done":
+                pages = self._pages()
+                page_i, section = self._layout_target
+                if page_i >= len(pages):
+                    return await self.async_step_init()
+                rows_key = "button_rows" if section == "buttons" else "tile_rows"
+                headers_key = "button_row_headers" if section == "buttons" else "tile_row_headers"
+                pages[page_i][rows_key] = list(self._layout_rows)
+                pages[page_i][headers_key] = list(self._layout_headers[:len(self._layout_rows)])
+                options = {**self.config_entry.options, OPT_PAGES: pages}
+                self._layout_target = None
+                return self.async_create_entry(data=options)
+            if selection == "add":
+                self._layout_row_index = None
+            else:
+                try:
+                    self._layout_row_index = int(selection.split(":", 1)[1])
+                    if not 0 <= self._layout_row_index < len(self._layout_rows):
+                        raise ValueError
+                except (ValueError, IndexError):
+                    return await self.async_step_page_layout()
+            return await self.async_step_page_layout_row()
+        choices = [
+            selector.SelectOptionDict(
+                value=f"edit:{i}",
+                label=f"Row {i + 1}: {size} {self._layout_target[1]}"
+                + (f" · {self._layout_headers[i]}" if i < len(self._layout_headers) and self._layout_headers[i] else ""),
+            )
+            for i, size in enumerate(self._layout_rows)
+        ]
+        choices.extend([
+            selector.SelectOptionDict(value="add", label="+ Add a row"),
+            selector.SelectOptionDict(value="done", label="Save layout"),
+        ])
+        return self.async_show_form(
+            step_id="page_layout_rows",
+            data_schema=vol.Schema({
+                vol.Required("row"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=choices, mode=selector.SelectSelectorMode.LIST)
+                ),
+            }),
+        )
+
+    async def async_step_page_layout_row(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self._layout_target is None:
+            return await self.async_step_init()
+        index = self._layout_row_index
+        if user_input is not None:
+            if user_input.get("delete") and index is not None:
+                self._layout_rows.pop(index)
+                if index < len(self._layout_headers):
+                    self._layout_headers.pop(index)
+            else:
+                size = int(user_input["size"])
+                header = str(user_input.get("header") or "").strip()
+                if index is None:
+                    self._layout_rows.append(size)
+                    self._layout_headers.append(header)
+                else:
+                    self._layout_rows[index] = size
+                    while len(self._layout_headers) <= index:
+                        self._layout_headers.append("")
+                    self._layout_headers[index] = header
+            return await self.async_step_page_layout_rows()
+        is_buttons = self._layout_target[1] == "buttons"
+        default_size = self._layout_rows[index] if index is not None else 7
+        default_header = self._layout_headers[index] if index is not None and index < len(self._layout_headers) else ""
+        fields: dict[Any, Any] = {
+            vol.Required("size", default=default_size): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=7, step=1, mode=selector.NumberSelectorMode.BOX)
+            ),
+            vol.Required("header", default=default_header): str,
+        }
+        if index is not None:
+            fields[vol.Required("delete", default=False)] = bool
+        return self.async_show_form(
+            step_id="page_layout_row",
+            data_schema=vol.Schema(fields),
+            description_placeholders={"item_type": "buttons" if is_buttons else "entities"},
+        )
 
     def _button_targets(self) -> list[selector.SelectOptionDict]:
         targets: list[selector.SelectOptionDict] = []
@@ -313,6 +569,11 @@ class ArcaneScreenOptions(OptionsFlow):
                         if not isinstance(imported[key], list):
                             raise ValueError
                         imported[key] = imported[key][:limit]
+                if OPT_CAMERAS in imported and (
+                    not isinstance(imported[OPT_CAMERAS], list)
+                    or any(not isinstance(eid, str) or not eid.startswith("camera.") for eid in imported[OPT_CAMERAS])
+                ):
+                    raise ValueError
                 imported[OPT_BUTTON_NAMES] = _parse_button_overrides(
                     imported.get(OPT_BUTTON_NAMES, []), len(imported.get(OPT_BUTTONS, []))
                 )
@@ -329,6 +590,10 @@ class ArcaneScreenOptions(OptionsFlow):
                         raise ValueError
                     page["button_names"] = _parse_button_overrides(page.get("button_names", []), len(page_buttons))
                     page["button_icons"] = _parse_button_overrides(page.get("button_icons", []), len(page_buttons), icons=True)
+                    page["button_rows"] = _parse_rows(page.get("button_rows", []))
+                    page["button_row_headers"] = _parse_headers(page.get("button_row_headers", []))
+                    page["tile_rows"] = _parse_rows(page.get("tile_rows", []))
+                    page["tile_row_headers"] = _parse_headers(page.get("tile_row_headers", []))
                 if "script_data" in imported and not isinstance(imported["script_data"], dict):
                     raise ValueError
             except (KeyError, TypeError, ValueError, json.JSONDecodeError):
@@ -387,16 +652,17 @@ class ArcaneScreenOptions(OptionsFlow):
                     page = {
                         "name": str(user_input.get("name") or "").strip() or "Page",
                         "icon": user_input.get("icon") or "grid",
+                        OPT_PAGE_VISIBLE: bool(user_input.get(OPT_PAGE_VISIBLE, True)),
                         "buttons": list(user_input.get("buttons", [])),
                         "button_names": _parse_button_overrides(cur.get("button_names", []), len(user_input.get("buttons", []))),
                         "button_icons": _parse_button_overrides(cur.get("button_icons", []), len(user_input.get("buttons", [])), icons=True),
                         "tiles": list(user_input.get("tiles", [])),
                         "header": user_input.get("header", "").strip(),
-                        "button_rows": _parse_rows(user_input.get("button_rows", "")),
-                        "button_row_headers": _parse_headers(user_input.get("button_row_headers", "")),
+                        "button_rows": _parse_rows(cur.get("button_rows", [])),
+                        "button_row_headers": _parse_headers(cur.get("button_row_headers", [])),
                         "tile_header": user_input.get("tile_header", "").strip(),
-                        "tile_rows": _parse_rows(user_input.get("tile_rows", "")),
-                        "tile_row_headers": _parse_headers(user_input.get("tile_row_headers", "")),
+                        "tile_rows": _parse_rows(cur.get("tile_rows", [])),
+                        "tile_row_headers": _parse_headers(cur.get("tile_row_headers", [])),
                     }
                 except (ValueError, json.JSONDecodeError):
                     errors["base"] = "invalid_layout_or_script_data"
@@ -420,12 +686,9 @@ class ArcaneScreenOptions(OptionsFlow):
             ),
             vol.Optional("buttons", description=sug("buttons")): _entities(None, True),
             vol.Optional("tiles", description=sug("tiles")): _entities(None, True),
+            vol.Optional(OPT_PAGE_VISIBLE, default=cur.get(OPT_PAGE_VISIBLE, True)): bool,
             vol.Optional("header", default=cur.get("header", "")): str,
-            vol.Optional("button_rows", default=json.dumps(cur.get("button_rows", []))): str,
-            vol.Optional("button_row_headers", default=json.dumps(cur.get("button_row_headers", []))): str,
             vol.Optional("tile_header", default=cur.get("tile_header", "")): str,
-            vol.Optional("tile_rows", default=json.dumps(cur.get("tile_rows", []))): str,
-            vol.Optional("tile_row_headers", default=json.dumps(cur.get("tile_row_headers", []))): str,
         }
         if editing:
             fields[vol.Required("position", default=self._page + 1)] = selector.NumberSelector(
@@ -479,6 +742,7 @@ class ArcaneScreenOptions(OptionsFlow):
                 vol.Optional(OPT_WEATHER, description=opt(OPT_WEATHER)): _entities(["weather"]),
                 vol.Optional(OPT_WEATHER_HOURLY, description=opt(OPT_WEATHER_HOURLY)): _entities(["weather"]),
                 vol.Optional(OPT_CALENDARS, description=opt(OPT_CALENDARS)): _entities(["calendar"], True),
+                vol.Optional(OPT_CAMERAS, description=opt(OPT_CAMERAS)): _entities(["camera"], True),
                 vol.Optional(OPT_CHIPS, description=opt(OPT_CHIPS)): _entities(None, True),
                 vol.Optional(OPT_BUTTONS, description=opt(OPT_BUTTONS)): _entities(None, True),
                 vol.Optional("script_data", default=json.dumps(o.get("script_data", {}))): str,

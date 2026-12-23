@@ -57,8 +57,9 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Weather | Any weather entity. Shows now, the next 6 hours, and the week. |
 | Hourly weather | Optional. Some providers (for example the Australian BOM integration) keep the hourly forecast on a separate weather entity: pick it here, or the hourly row stays empty. |
 | Calendars | One or more calendars for "Up next" (next 7 days). |
+| Cameras | Optional list of camera entities. When configured, a camera button opens a page with four live camera previews at a time. Swipe or use the arrows to move between groups; tap a camera to enlarge it, then tap it again to return to the grid. |
 | Chips | Up to 8 entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
-| Big buttons | Up to 6 entities from any domain, shown in place of the week forecast. The Main screen uses its fixed two-column layout. |
+| Big buttons | Up to 6 entities from any domain, shown in place of the week forecast. The Main screen uses its fixed two-column layout. Long-press a light button to open brightness, color-temperature, and color controls supported by that light. |
 | Show big buttons only while… | Optional on/off entity, for example a "babysitter mode" helper, so the buttons only appear when you want them. |
 | Intercom call entity | Optional. While its state isn't idle/off, the dashboard steps aside, and it comes back 5 seconds after the call ends. For Hikvision, use a call-state sensor from a Hikvision intercom integration. |
 | 24-hour clock | |
@@ -78,10 +79,11 @@ Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens
 | Option | What it does |
 |---|---|
 | Name / icon | What the button in the row shows. |
-| Big buttons | Any number of entities from any domain. A tap toggles, runs, or opens/closes them where supported. Hold a light button to raise brightness. |
+| Show this page on this screen | Check this box to show the page button on this screen. Clear it to hide the page on this screen. Each screen has its own setting, so the same page configuration can be shared across devices with different visible pages. |
+| Big buttons | Any number of entities from any domain. A tap toggles, runs, or opens/closes them where supported. Long-press a light button to open its supported brightness, color-temperature, and color controls. |
 | Button names / icons | Open **Customize big button names and icons**, select a button, then enter its display name and choose an icon. Each button can be customized separately. |
 | Entities and sensors | Any number of entities, shown as tiles with their value or state. A tap opens the same card as a chip (with on/off, open/close, run where allowed). |
-| Headers and row sizes | Page-only controls. Enter row sizes as JSON, for example `[5, 7]` for five tiles on the first row and seven on the second. Use row-header JSON such as `["", "Upstairs"]` to label the second row. Rows default to seven when the size list runs out. |
+| Headers and row sizes | The page form has a buttons header and an entities header. Use **Customize page rows and headers** to add/edit rows, set 1–7 items per row, and add an optional heading above each row. Rows without a custom size default to seven items. |
 | Position / delete | Move the page along the row, or remove it. |
 
 The same rules as the chips apply: locks and alarms stay view-only, and gates, garage doors and doors only get Open/Close if that option is on.
@@ -90,7 +92,9 @@ The **Customize big button names and icons** option lists the Main screen and pa
 
 ### Button rows and script data
 
-On the Main screen options, choose buttons from any domain. The **Script data** field accepts a JSON object keyed by script entity ID. Each value is passed as variables when that script button is tapped. The JSON you enter is the variable map itself; Arcane Screen wraps it in Home Assistant's `variables` field automatically.
+On the Main screen options, choose buttons from any domain. For a guided editor, open **Edit script variables**, select a script used by a big button, then add or edit variables as text, number, true/false, or JSON lists/objects. The Main screen's **Script data** JSON field remains available for full control and bulk edits. It accepts a JSON object keyed by script entity ID. Each value is passed as variables when that script button is tapped; Arcane Screen wraps it in Home Assistant's `variables` field automatically.
+
+For example, in **Edit script variables**, add `option` as Text with value `sweeping`, then add `segments` as JSON with value `[4, 5, 6, 2]`. Those become the `option` and `segments` template variables in the Home Assistant script.
 
 ```json
 {
@@ -118,10 +122,13 @@ For example, if `script.roborock_pro_clean` is one of your buttons and its seque
 
 When tapped, Home Assistant receives a `script.turn_on` call with `variables: {"option": "off", "segments": [21, 16, 20, 18, 17, 22, 19]}`. The script can then use `{{ option }}` and `{{ segments }}` in its templates. Each script button can have a different object under its own entity ID; script buttons on pages use the same **Script data** mapping.
 
-On a page, **Button row sizes** and **Entity row sizes** use the same `[5, 7]` format. Optional **Buttons header** and **Entities header** fields set the headings for those sections. To add headings between rows, use **Button row headers** or **Entity row headers** with one string per row, such as `["", "Upstairs"]` to leave row one unlabelled and put “Upstairs” above row two. For example:
+On a page, the **Buttons header** and **Entities header** fields set section headings. To customize individual rows, open **Customize page rows and headers**, choose the page section, and add/edit rows in order. Set each row's item count from 1 to 7 and optionally enter a heading, such as “Upstairs.”
 
-- **Button row sizes:** `[7, 2]`
-- **Button row headers:** `["", "Upstairs"]`
+For example, set row one to 7 items with no heading, then add row two with 2 items and the heading “Upstairs.” Save the layout when you're done.
+
+## Previewing the configured screen
+
+The Arcane Screen device in **Settings → Devices & services → Devices** has a **Visit** link to its dashboard page. Open it in a browser to preview the configured screen without using the physical display. It uses the Home Assistant address saved for that screen, so the browser needs to be able to reach that address.
 
 This puts seven buttons on row one and labels the two buttons on row two “Upstairs”. Leave a row-size field empty to use seven items per row.
 

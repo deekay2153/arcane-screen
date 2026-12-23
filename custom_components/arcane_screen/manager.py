@@ -50,9 +50,11 @@ from .const import (
     OPT_BUTTON_NAMES,
     OPT_BUTTON_ICONS,
     OPT_PAGES,
+    OPT_PAGE_VISIBLE,
     PAGE_ICONS,
     OPT_BUTTONS_WHEN,
     OPT_CALENDARS,
+    OPT_CAMERAS,
     OPT_CALL,
     OPT_CHIPS,
     OPT_CLOCK_24,
@@ -138,14 +140,21 @@ class ScreenManager:
         return list(self.opts.get(OPT_BUTTONS, []))[:MAX_BUTTONS]
 
     @property
+    def cameras(self) -> list[str]:
+        return [str(e) for e in (self.opts.get(OPT_CAMERAS, []) or []) if isinstance(e, str) and e.startswith("camera.")]
+
+    @property
     def pages(self) -> list[dict[str, Any]]:
         """The row of page buttons above the chips; each page has its own buttons and tiles."""
         out: list[dict[str, Any]] = []
-        for p in list(self.opts.get(OPT_PAGES, []) or [])[:MAX_PAGES]:
+        for source_i, p in enumerate(list(self.opts.get(OPT_PAGES, []) or [])[:MAX_PAGES]):
             if not isinstance(p, dict):
+                continue
+            if not p.get(OPT_PAGE_VISIBLE, True):
                 continue
             icon = str(p.get("icon") or "grid")
             out.append({
+                "key": source_i,
                 "name": str(p.get("name") or "Page"),
                 "icon": icon if icon in PAGE_ICONS else "grid",
                 "buttons": [str(e) for e in (p.get("buttons") or [])],
@@ -448,6 +457,8 @@ class ScreenManager:
         }
         if wx := self._weather():
             data.update(wx)
+        if self.cameras:
+            data["cameras"] = [{"i": i, "name": _short(self._cam_name(e))} for i, e in enumerate(self.cameras)]
         when = self.opts.get(OPT_BUTTONS_WHEN)
         show_buttons = not when or (self.hass.states.get(when) and self.hass.states.get(when).state == "on")
         if show_buttons and self.buttons:
@@ -470,6 +481,7 @@ class ScreenManager:
             data["pages"] = [
                 {
                     "i": n,
+                    "key": p["key"],
                     "name": _short(p["name"]),
                     "icon": p["icon"],
                     "buttons": [
@@ -541,6 +553,42 @@ class ScreenManager:
             page = pages[p]
         chips = page["tiles"] if page else self.chips
         buttons = page["buttons"] if page else self.buttons
+        if kind == "light" and 0 <= i < len(buttons):
+            eid = buttons[i]
+            if eid.split(".")[0] != "light":
+                return False
+            when = self.opts.get(OPT_BUTTONS_WHEN)
+            if page is None and when and not (self.hass.states.get(when) and self.hass.states.get(when).state == "on"):
+                return False
+            state = self.hass.states.get(eid)
+            attrs = state.attributes if state else {}
+            action = body.get("a")
+            value = body.get("v")
+            data: dict[str, Any] = {"entity_id": eid}
+            if action == "brightness":
+                amount = _num(value)
+                if amount is None:
+                    return False
+                data["brightness"] = max(1, min(255, int(amount)))
+            elif action == "color_temp":
+                kelvin = _num(value)
+                modes = attrs.get("supported_color_modes") or []
+                if kelvin is None or "color_temp" not in modes:
+                    return False
+                low = _num(attrs.get("min_color_temp_kelvin")) or 2000
+                high = _num(attrs.get("max_color_temp_kelvin")) or 6500
+                data["color_temp_kelvin"] = int(max(low, min(high, kelvin)))
+            elif action == "color":
+                modes = attrs.get("supported_color_modes") or []
+                if not any(mode in modes for mode in ("hs", "rgb", "xy", "rgbw", "rgbww")):
+                    return False
+                if not isinstance(value, list) or len(value) != 3 or any(type(channel) is not int or not 0 <= channel <= 255 for channel in value):
+                    return False
+                data["rgb_color"] = value
+            else:
+                return False
+            await self.hass.services.async_call("light", "turn_on", data, blocking=False)
+            return True
         if kind == "chip" and 0 <= i < len(chips):
             eid = chips[i]
             allowed = {a["a"] for a in actions_for(self.hass.states.get(eid), eid, bool(self.opts.get(OPT_OPEN_ENTRANCES, False)))}
@@ -555,8 +603,6 @@ class ScreenManager:
             elif domain == "cover":
                 st = self.hass.states.get(eid)
                 act = "close" if st and st.state in ("open", "opening") else "open"
-            elif body.get("hold") and domain == "light":
-                act = "hold"
             else:
                 act = "toggle"
             when = self.opts.get(OPT_BUTTONS_WHEN)
@@ -572,8 +618,6 @@ class ScreenManager:
                 act,
                 {"entity_id": eid, "variables": extra if isinstance(extra, dict) else {}},
             )
-        elif act == "hold" and eid.split(".")[0] == "light":
-            await self.hass.services.async_call("light", "turn_on", {"entity_id": eid, "brightness_step": 15}, blocking=False)
         else:
             await call_action(self.hass, eid, act)
         return True
@@ -651,6 +695,10 @@ class ScreenManager:
         if not self.welcome or not 0 <= i < len(self.welcome["cameras"]):
             return None
         return self.welcome["cameras"][i]
+
+    def configured_camera(self, i: int) -> str | None:
+        cameras = self.cameras
+        return cameras[i] if 0 <= i < len(cameras) else None
 
     # ------------------------------------------------------------------ banners
     @callback
@@ -787,9 +835,17 @@ def chip_for(st: State | None, eid: str, i: int, entrances: bool = False) -> dic
 
 def button_for(st: State | None, eid: str, i: int, name_override: str = "", icon_override: str = "") -> dict[str, Any]:
     domain = eid.split(".")[0]
+    attrs = st.attributes if st else {}
     return {
         "i": i,
         "name": _short(name_override.strip()) if name_override.strip() else _short(st.name) if st else eid,
         "on": bool(st and st.state == "on"),
+        "domain": domain,
         "icon": icon_override or ("bulb" if domain == "light" else "fan" if domain == "fan" else "play" if domain in PRESS_DOMAINS else "power"),
+        "brightness": attrs.get("brightness"),
+        "supported_color_modes": list(attrs.get("supported_color_modes") or []),
+        "color_temp_kelvin": attrs.get("color_temp_kelvin"),
+        "min_color_temp_kelvin": attrs.get("min_color_temp_kelvin"),
+        "max_color_temp_kelvin": attrs.get("max_color_temp_kelvin"),
+        "rgb_color": list(attrs["rgb_color"]) if isinstance(attrs.get("rgb_color"), (list, tuple)) else None,
     }

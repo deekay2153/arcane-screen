@@ -32,6 +32,7 @@ class StatusSensor(SensorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, eid)},
             name=mgr.entry.title,
+            configuration_url=mgr.page_url(),
             manufacturer="Arcane Screen",
             model="Screen dashboard (PiPup)",
             sw_version=f"{VERSION} / PiPup {PIPUP_VERSION}",
