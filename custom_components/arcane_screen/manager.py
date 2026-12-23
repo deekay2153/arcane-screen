@@ -59,6 +59,8 @@ from .const import (
     OPT_CAMERAS,
     OPT_CALL,
     OPT_CHIPS,
+    OPT_CHIP_NAMES,
+    OPT_CHIP_ICONS,
     OPT_CLOCK_24,
     OPT_OPEN_ENTRANCES,
     ENTRANCE_CLASSES,

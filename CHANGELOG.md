@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.10
+
+- Fixed a missing import that stopped the screen data feed after adding Main screen chip customization.
+
 ## 0.1.5.9
 
 - Added UI customization for Main screen chip names and icons.
