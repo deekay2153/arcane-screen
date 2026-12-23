@@ -181,6 +181,21 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 
 /* ---------- popouts ---------- */
 #pop { position: absolute; inset: 0; z-index: 20; background: rgba(4, 6, 20, .5); display: flex; align-items: center; justify-content: center; }
+#broadcast { position: absolute; inset: 0; z-index: 22; background: rgba(4, 6, 20, .58); display: flex; align-items: center; justify-content: center; }
+#broadcastCard { width: 620px; max-height: 520px; padding: 22px; box-sizing: border-box; border-radius: 28px; overflow: auto; }
+.bhead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 24px; font-weight: 700; }
+.bhead b { flex: 1; }
+.btargets { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.btarget { min-height: 52px; box-sizing: border-box; padding: 8px 12px; display: flex; align-items: center; gap: 10px; border-radius: 14px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); font-size: 15px; font-weight: 600; }
+.btarget input { width: 20px; height: 20px; accent-color: #45BCEB; }
+.bstatus { min-height: 22px; padding: 12px 2px 0; color: var(--mut); font-size: 14px; font-weight: 600; }
+.bactions { display: flex; gap: 10px; margin-top: 12px; }
+.baction { min-height: 48px; padding: 0 17px; border: 0; border-radius: 16px; color: #fff; background: rgba(255,255,255,.16); font: inherit; font-size: 15px; font-weight: 700; }
+.baction.primary { background: linear-gradient(135deg, #5FC4FB, #2F6FDD); }
+.baction.record { background: linear-gradient(135deg, #FF817E, #D8334C); }
+.baction:disabled { opacity: .42; }
+.bactions .spacer { flex: 1; }
+#broadcastOpen { color: #fff; }
 #pop.warm { opacity: .004; pointer-events: none; }
 .popcard { width: 640px; border-radius: 30px; overflow: hidden; }
 #popCard { will-change: transform, opacity; }
@@ -341,7 +356,16 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
   <div id="btns">
     <div class="rb glass pill" data-pop="walls"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 15-4.5-4.5L7 20"/></svg></div>
     <div class="rb glass pill hidden" id="cameraOpen" aria-label="Open cameras"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h-4L8 8H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="14" r="3"/></svg></div>
+    <div class="rb glass pill hidden" id="broadcastOpen" aria-label="Voice broadcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></div>
     <div class="rb glass pill" id="exit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></div>
+  </div>
+  <div id="broadcast" class="hidden">
+    <div class="glass" id="broadcastCard">
+      <div class="bhead"><span>Voice broadcast</span><b></b><div class="rb glass pill" id="broadcastClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg></div></div>
+      <div class="btargets" id="broadcastTargets"></div>
+      <div class="bstatus" id="broadcastStatus"></div>
+      <div class="bactions"><button class="baction record" id="broadcastRecord">Record voice</button><button class="baction" id="broadcastStop" disabled>Stop</button><span class="spacer"></span><button class="baction primary" id="broadcastSend" disabled>Send</button></div>
+    </div>
   </div>
   <div id="tapfx"></div>
   <div id="pop" class="hidden"><div class="glass popcard" id="popCard"><div class="pscroll" id="popScroll"><div class="pbody" id="popBody"></div></div></div></div>
@@ -772,6 +796,87 @@ function pageIdle() { clearTimeout(pageTimer); if (PAGE >= 0) pageTimer = setTim
 function send(body) {
   return fetch(ACT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error(r.status); });
 }
+var broadcastRecorder = null, broadcastStream = null, broadcastParts = [], broadcastClip = null, broadcastTimer = null;
+function closeBroadcast() {
+  clearTimeout(broadcastTimer); broadcastTimer = null;
+  if (broadcastRecorder && broadcastRecorder.state !== 'inactive') broadcastRecorder.stop();
+  if (broadcastStream) broadcastStream.getTracks().forEach(function (track) { track.stop(); });
+  broadcastRecorder = null; broadcastStream = null; broadcastClip = null;
+  el('broadcast').classList.add('hidden');
+}
+function openBroadcast() {
+  var targets = CUR && CUR.broadcast_targets || [];
+  if (!targets.length) return;
+  closeBroadcast();
+  el('broadcastTargets').innerHTML = targets.map(function (target) {
+    return '<label class="btarget"><input type="checkbox" data-broadcast-target="' + esc(target.id) + '"><span>' + esc(target.name) + '</span></label>';
+  }).join('');
+  el('broadcastStatus').textContent = 'Choose one or more screens, then record a message (up to 60 seconds).';
+  el('broadcastRecord').disabled = false;
+  el('broadcastStop').disabled = true;
+  el('broadcastSend').disabled = true;
+  el('broadcast').classList.remove('hidden');
+  glassify();
+}
+function selectedBroadcastTargets() {
+  return Array.prototype.map.call(el('broadcastTargets').querySelectorAll('[data-broadcast-target]:checked'), function (box) {
+    return box.getAttribute('data-broadcast-target');
+  });
+}
+function stopBroadcastRecording() {
+  clearTimeout(broadcastTimer); broadcastTimer = null;
+  if (broadcastRecorder && broadcastRecorder.state !== 'inactive') broadcastRecorder.stop();
+  if (broadcastStream) broadcastStream.getTracks().forEach(function (track) { track.stop(); });
+  broadcastStream = null;
+  el('broadcastStop').disabled = true;
+  el('broadcastRecord').disabled = false;
+}
+function startBroadcastRecording() {
+  if (!selectedBroadcastTargets().length) { el('broadcastStatus').textContent = 'Select at least one screen first.'; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+    el('broadcastStatus').textContent = 'Microphone recording is unavailable here. The page needs HTTPS and a WebView/browser that grants microphone access.';
+    return;
+  }
+  el('broadcastRecord').disabled = true;
+  el('broadcastSend').disabled = true;
+  el('broadcastStatus').textContent = 'Requesting microphone access…';
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    broadcastStream = stream; broadcastParts = []; broadcastClip = null;
+    var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+    var type = types.find(function (candidate) { return MediaRecorder.isTypeSupported(candidate); });
+    broadcastRecorder = type ? new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 64000 }) : new MediaRecorder(stream);
+    broadcastRecorder.ondataavailable = function (event) { if (event.data && event.data.size) broadcastParts.push(event.data); };
+    broadcastRecorder.onerror = function () { el('broadcastStatus').textContent = 'Recording failed. Check microphone permission and try again.'; stopBroadcastRecording(); };
+    broadcastRecorder.onstop = function () {
+      var mime = broadcastRecorder && broadcastRecorder.mimeType || 'audio/webm';
+      broadcastClip = new Blob(broadcastParts, { type: mime });
+      el('broadcastSend').disabled = !broadcastClip.size;
+      el('broadcastStatus').textContent = broadcastClip.size ? 'Recording ready. Press Send to play it on the selected screen(s).' : 'No audio was recorded. Try again.';
+    };
+    broadcastRecorder.start();
+    el('broadcastRecord').disabled = true;
+    el('broadcastStop').disabled = false;
+    el('broadcastStatus').textContent = 'Recording…';
+    broadcastTimer = setTimeout(stopBroadcastRecording, 60000);
+  }).catch(function (error) {
+    el('broadcastRecord').disabled = false;
+    var reason = error && error.name === 'NotAllowedError' ? 'Microphone access was denied by the browser or Android.' : 'Could not open the microphone (' + (error && error.name || 'unknown error') + ').';
+    el('broadcastStatus').textContent = reason + ' Check the device microphone permission and HTTPS connection.';
+  });
+}
+function sendBroadcastClip() {
+  var targets = selectedBroadcastTargets();
+  if (!broadcastClip || !targets.length) { el('broadcastStatus').textContent = 'Select a screen and record a voice message first.'; return; }
+  var url = ACT.replace('/act/', '/broadcast/');
+  el('broadcastSend').disabled = true;
+  el('broadcastStatus').textContent = 'Sending voice message…';
+  fetch(url, { method: 'POST', headers: { 'Content-Type': broadcastClip.type || 'audio/webm', 'X-Arcane-Targets': JSON.stringify(targets) }, body: broadcastClip })
+    .then(function (response) { if (!response.ok) throw new Error(response.status); return response.json(); })
+    .then(function (result) {
+      el('broadcastStatus').textContent = result.delivered ? 'Voice message sent to ' + result.delivered + ' of ' + result.total + ' screen(s).' : 'The selected screens did not answer.';
+    })
+    .catch(function () { el('broadcastStatus').textContent = 'Could not send the voice message. Check the Home Assistant connection and try again.'; el('broadcastSend').disabled = false; });
+}
 var heldButton = null;
 function openLightControls(b) {
   if (!b || !CUR) return;
@@ -1007,6 +1112,11 @@ el('root').addEventListener('click', function (e) {
   if (suppressCameraClick) { suppressCameraClick = false; e.preventDefault(); return; }
   if (suppressPageClick) { suppressPageClick = false; e.preventDefault(); return; }
   if (t.closest('#banner')) { hideBanner(); return; }
+  if (t.closest('#broadcastClose')) { closeBroadcast(); return; }
+  if (t.closest('#broadcastRecord')) { startBroadcastRecording(); return; }
+  if (t.closest('#broadcastStop')) { stopBroadcastRecording(); return; }
+  if (t.closest('#broadcastSend')) { sendBroadcastClip(); return; }
+  if (t.closest('#broadcast')) return;
   if (t.closest('#welcome')) { renderWelcome(null); if (ACT) send({ kind: 'welcome' }).catch(function () {}); return; }
   pageIdle();
   if (!el('cameraPage').classList.contains('hidden')) {
@@ -1042,6 +1152,7 @@ el('root').addEventListener('click', function (e) {
   var nt = t.closest('[data-note]');
   if (nt) { if (ACT) send({ kind: 'note', id: nt.getAttribute('data-note') }).catch(function () {}); return; }
   if (t.closest('#cameraOpen')) { openCameraPage(); return; }
+  if (t.closest('#broadcastOpen')) { openBroadcast(); return; }
   var bt = t.closest('[data-btn]');
   if (bt) { btnTap(bt); return; }
   var p = t.closest('[data-pop]');
@@ -1193,6 +1304,7 @@ function render(d) {
     el('cameraOpen').classList.toggle('hidden', !(d.cameras && d.cameras.length));
     if (!el('cameraPage').classList.contains('hidden')) renderCameraPage();
   }
+  if (changed('broadcast_targets', d.broadcast_targets)) el('broadcastOpen').classList.toggle('hidden', !(d.broadcast_targets && d.broadcast_targets.length));
   if (changed('pages', d.pages)) {
     renderPages(d.pages);
     if (PAGE >= 0) {

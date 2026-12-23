@@ -13,6 +13,7 @@ import asyncio
 import hashlib
 import logging
 import os
+import re
 import tempfile
 from typing import Any
 
@@ -22,7 +23,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.httpx_client import get_async_client
 
 from .const import (
-    PIPUP_APK_SHA256,
+    PIPUP_APK_SHA256_URL,
     PIPUP_APK_URL,
     PIPUP_PACKAGE,
     PIPUP_PORT,
@@ -95,6 +96,22 @@ class Screen:
             return r.status_code < 300
         except httpx.HTTPError as err:
             _LOGGER.debug("show on %s failed: %s", self.host, err)
+            return False
+
+    async def play_sound(self, url: str, sender: str) -> bool:
+        """Play a short voice clip using PiPup's notification sound player."""
+        body = {
+            "id": f"arcane_broadcast_{os.urandom(8).hex()}",
+            "duration": 5,
+            "title": "Voice broadcast",
+            "message": f"From {sender}",
+            "sound": url,
+        }
+        try:
+            response = await get_async_client(self.hass).post(f"{self._base}/notify", json=body, timeout=15)
+            return response.status_code < 300
+        except httpx.HTTPError as err:
+            _LOGGER.debug("voice broadcast to %s failed: %s", self.host, err)
             return False
 
     async def dismiss(self) -> bool:
@@ -232,8 +249,36 @@ class Screen:
         out = out.strip()
         return out.split("=", 1)[1].strip() if "=" in out else None
 
-    async def install_pipup(self) -> str:
-        """Download the pinned PiPup release, check it, install it, grant the overlay permission and start it.
+    async def configure_pipup_microphone(self, origin: str) -> None:
+        """Allow microphone capture only from this configured HTTPS Home Assistant origin."""
+        def save() -> str:
+            fd, path = tempfile.mkstemp(prefix="arcane-mic-")
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(origin)
+            return path
+
+        local = await self.hass.async_add_executor_job(save)
+        remote_dir = f"/sdcard/Android/data/{PIPUP_PACKAGE}/files"
+        try:
+            async with self._adb_lock:
+                dev = await self._connect()
+                try:
+                    await dev.shell(f"mkdir -p {remote_dir}", transport_timeout_s=SHELL_WAIT, read_timeout_s=30)
+                    await dev.push(
+                        local,
+                        f"{remote_dir}/arcane_screen_mic_origin",
+                        transport_timeout_s=SHELL_WAIT,
+                        read_timeout_s=30,
+                    )
+                except Exception as err:  # noqa: BLE001 - adb-shell raises many kinds
+                    raise ScreenError(f"Couldn't configure PiPup microphone access over ADB ({err})") from err
+                finally:
+                    await dev.close()
+        finally:
+            await self.hass.async_add_executor_job(os.remove, local)
+
+    async def install_pipup(self, microphone_origin: str | None = None) -> str:
+        """Download the pinned Arcane PiPup build, verify it, grant permissions and start it.
 
         Returns the installed version. PiPup's own update checks are switched off: updates come from this integration,
         one tested version at a time, so nobody has to tap Android's install prompt.
@@ -243,10 +288,16 @@ class Screen:
         if current != PIPUP_VERSION:
             r = await get_async_client(self.hass).get(PIPUP_APK_URL, follow_redirects=True, timeout=120)
             if r.status_code != 200:
-                raise ScreenError(f"Couldn't download PiPup {PIPUP_VERSION} from GitHub (HTTP {r.status_code})")
+                raise ScreenError(f"Couldn't download Arcane PiPup {PIPUP_VERSION} from GitHub (HTTP {r.status_code})")
             data = r.content
-            if hashlib.sha256(data).hexdigest() != PIPUP_APK_SHA256:
-                raise ScreenError("The downloaded PiPup file didn't match the expected checksum; nothing was installed")
+            checksum_response = await get_async_client(self.hass).get(
+                PIPUP_APK_SHA256_URL, follow_redirects=True, timeout=30
+            )
+            if checksum_response.status_code != 200:
+                raise ScreenError("Couldn't download the Arcane PiPup checksum; nothing was installed")
+            expected_hash = checksum_response.text.strip().split(maxsplit=1)[0].lower()
+            if not re.fullmatch(r"[0-9a-f]{64}", expected_hash) or hashlib.sha256(data).hexdigest() != expected_hash:
+                raise ScreenError("The downloaded Arcane PiPup file didn't match its release checksum; nothing was installed")
 
             def save() -> str:
                 fd, path = tempfile.mkstemp(suffix=".apk")
@@ -261,7 +312,20 @@ class Screen:
                     try:
                         await dev.push(local, "/data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=120)
                         res = str(await dev.shell("pm install -r /data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=180))
+                        if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in res:
+                            # The Arcane build has its own signing certificate. Android cannot update the official
+                            # PiPup APK in place, so remove it once and install the verified Arcane build.
+                            removed = str(await dev.shell(
+                                f"pm uninstall {PIPUP_PACKAGE}", transport_timeout_s=SHELL_WAIT, read_timeout_s=60
+                            ))
+                            if "Success" not in removed:
+                                raise ScreenError(f"Couldn't replace the official PiPup app ({removed.strip()[:160]})")
+                            res = str(await dev.shell(
+                                "pm install -r /data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=180
+                            ))
                         await dev.shell("rm /data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT)
+                    except ScreenError:
+                        raise
                     except Exception as err:  # noqa: BLE001
                         raise ScreenError(f"The screen stopped answering while PiPup was being installed ({err})") from err
                     finally:
@@ -271,7 +335,14 @@ class Screen:
             if "Success" not in res:
                 raise ScreenError(f"Android didn't install PiPup: {res.strip()[:200]}")
 
-        await self.adb(f"appops set {PIPUP_PACKAGE} SYSTEM_ALERT_WINDOW allow", *RESTART_CMDS)
+        adb_results = await self.adb(
+            f"pm grant {PIPUP_PACKAGE} android.permission.RECORD_AUDIO",
+            f"appops set {PIPUP_PACKAGE} SYSTEM_ALERT_WINDOW allow",
+            *RESTART_CMDS,
+        )
+        mic_grant = adb_results[0]
+        if "not requested" in mic_grant.lower() or "exception" in mic_grant.lower():
+            raise ScreenError("Arcane PiPup did not accept the microphone permission grant")
         for _ in range(20):
             if await self.pipup_state() is not None:
                 break
@@ -279,4 +350,6 @@ class Screen:
         else:
             raise ScreenError("PiPup was installed but didn't start; try a restart of the screen")
         await self.pipup_settings(updateChecks="false")
+        if microphone_origin is not None:
+            await self.configure_pipup_microphone(microphone_origin)
         return PIPUP_VERSION

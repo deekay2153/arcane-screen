@@ -11,13 +11,13 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers.storage import Store
 import homeassistant.helpers.config_validation as cv
 
-from .const import CONF_ADB_PORT, CONF_HOST, DOMAIN, STATIC_URL
+from .const import CONF_ADB_PORT, CONF_HOST, DOMAIN, PIPUP_VERSION, STATIC_URL
 from .device import Screen, ScreenError
-from .feed import ActView, CamView, FeedView
+from .feed import ActView, BroadcastAudioView, BroadcastView, CamView, FeedView
 from .manager import ScreenManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -70,6 +70,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.http.register_view(FeedView())
     hass.http.register_view(ActView())
     hass.http.register_view(CamView())
+    hass.http.register_view(BroadcastView())
+    hass.http.register_view(BroadcastAudioView())
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "www"), True)]
     )
@@ -138,7 +140,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async def install(call: ServiceCall) -> None:
         for m in targets(call):
             try:
-                await m.screen.install_pipup()
+                await m.screen.install_pipup(m.microphone_origin)
             except ScreenError as err:
                 raise HomeAssistantError(str(err)) from err
             await m.async_show(force=True)
@@ -161,7 +163,14 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     mgr = ScreenManager(hass, entry)
+    try:
+        if await mgr.screen.pipup_installed_version() != PIPUP_VERSION:
+            await mgr.screen.install_pipup(mgr.microphone_origin)
+    except ScreenError as err:
+        raise ConfigEntryNotReady(f"Couldn't install Arcane PiPup: {err}") from err
     hass.data[DOMAIN][entry.entry_id] = mgr
+    for other in hass.data[DOMAIN].values():
+        other.push()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await mgr.async_start()
     entry.async_on_unload(entry.add_update_listener(_reload))
@@ -177,6 +186,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     mgr: ScreenManager | None = hass.data[DOMAIN].pop(entry.entry_id, None)
     if mgr:
         await mgr.async_stop()
+        for other in hass.data[DOMAIN].values():
+            other.push()
     return ok
 
 

@@ -58,6 +58,7 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Hourly weather | Optional. Some providers (for example the Australian BOM integration) keep the hourly forecast on a separate weather entity: pick it here, or the hourly row stays empty. |
 | Calendars | One or more calendars for "Up next" (next 7 days). |
 | Cameras | Optional list of camera entities. When configured, a camera button opens a page with four live camera previews at a time. Swipe or use the arrows to move between groups; tap a camera to enlarge it, then tap it again to return to the grid. |
+| Voice broadcast | When more than one Arcane Screen is configured, a microphone button appears on the Main screen. Select one or more other screens, record up to 60 seconds, then press Send. PiPup plays the clip on the selected screens. Microphone recording requires a secure HTTPS page and Android WebView microphone permission; if either is unavailable, the dialog reports that recording cannot start. |
 | Chips | Up to 8 entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
 | Big buttons | Up to 6 entities from any domain, shown in place of the week forecast. The Main screen uses its fixed two-column layout. Long-press a light button to open brightness, color-temperature, and color controls supported by that light. |
 | Show big buttons only while… | Optional on/off entity, for example a "babysitter mode" helper, so the buttons only appear when you want them. |
@@ -90,6 +91,12 @@ Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens
 The same rules as the chips apply: locks and alarms stay view-only, and gates, garage doors and doors only get Open/Close if that option is on.
 
 The **Customize main chips** option lets you set the displayed name and icon for each chip along the bottom of the Main screen. The **Customize main and page buttons** option lists big buttons together. Select an item, enter a label such as “Sweep upstairs,” and choose an icon from the expanded list. Leave its name empty and choose **Default** to restore the entity's normal display. The **Customize page entities and sensors** option does the same for tiles on pages. These only change how items look; their actions and script data stay the same.
+
+### Voice broadcast
+
+On the Main screen, tap the microphone button, select the configured screen(s) that should receive the message, press **Record voice**, then **Stop** and **Send**. Recordings are limited to 60 seconds and 8 MB, are held temporarily by Home Assistant, and are served only to devices on the local network using a random, short-lived URL. PiPup plays the audio as a notification sound on each selected screen.
+
+Recording needs an HTTPS Home Assistant URL. Arcane PiPup requests Android's microphone permission, which the integration grants over ADB, and limits WebView audio capture to that configured HTTPS origin. The integration's GitHub release includes the custom `PiPup.apk` and SHA-256 checksum; the release workflow builds it from the pinned PiPup v0.31.0 source. When this Arcane PiPup build first replaces the official-signed version, Android requires an uninstall and reinstall; that resets PiPup's local app data. Arcane Screen reapplies its PiPup settings after installation.
 
 ### Button rows and script data
 
@@ -215,7 +222,7 @@ To remove it:
 
 ## Credits
 
-- [PiPup](https://github.com/mhoogenbosch/PiPup) by Martijn Hoogenbosch and contributors (MIT), a fork of the original PiPup by Rob Groenendijk. PiPup is downloaded from its own releases at setup time and is not included here.
+- [PiPup](https://github.com/mhoogenbosch/PiPup) by Martijn Hoogenbosch and contributors (MIT), a fork of the original PiPup by Rob Groenendijk. Arcane Screen builds a small custom PiPup APK from pinned upstream source to support secure microphone capture for voice broadcasts; its source patch is in `tools/pipup-mic.patch` and the APK is attached to each Arcane Screen release.
 - Wallpapers are original artwork made for this project.
 - Uses [adb-shell](https://github.com/JeffLIrion/adb_shell).
 

@@ -7,7 +7,7 @@ import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -130,6 +130,11 @@ class ScreenManager:
         self._events: list[dict] = []
         self._events_more = 0
 
+    @property
+    def microphone_origin(self) -> str:
+        parsed = urlsplit(self.entry.data[CONF_HA_URL])
+        return f"https://{parsed.netloc}" if parsed.scheme == "https" and parsed.netloc else ""
+
     # ------------------------------------------------------------------ options
     @property
     def opts(self) -> dict[str, Any]:
@@ -193,6 +198,10 @@ class ScreenManager:
             await self.screen.set_pipup_notifications(self.opts.get(OPT_PIPUP_NOTIFICATIONS, True))
         except ScreenError as err:
             _LOGGER.warning("%s: couldn't apply PiPup notification setting over ADB: %s", self.entry.title, err)
+        try:
+            await self.screen.configure_pipup_microphone(self.microphone_origin)
+        except ScreenError as err:
+            _LOGGER.warning("%s: couldn't configure PiPup microphone access over ADB: %s", self.entry.title, err)
         saved = await self._store.async_load()
         if isinstance(saved, dict):
             self.notices = {k: v for k, v in saved.items() if isinstance(v, dict)}
@@ -460,6 +469,11 @@ class ScreenManager:
             "clock24": bool(self.opts.get(OPT_CLOCK_24, False)),
             "events": self._events,
             "events_more": self._events_more,
+            "broadcast_targets": [
+                {"id": other.entry.entry_id, "name": other.entry.title}
+                for other in self.hass.data.get(DOMAIN, {}).values()
+                if other is not self
+            ],
             "chips": [
                 chip_for(
                     self.hass.states.get(e), e, i, bool(self.opts.get(OPT_OPEN_ENTRANCES, False)),

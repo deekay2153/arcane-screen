@@ -2,14 +2,14 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.14"
+VERSION = "0.1.5.16"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
 PIPUP_PACKAGE = "nl.rogro82.pipup"
-PIPUP_VERSION = "0.31.0"
-PIPUP_APK_URL = "https://github.com/mhoogenbosch/PiPup/releases/download/v0.31.0/PiPup.apk"
-PIPUP_APK_SHA256 = "43f89413fe49435796ac288f25d45f895b149ad2b5c426b0b797bc2f906f7e3e"
+PIPUP_VERSION = "0.31.1-arcane1"
+PIPUP_APK_URL = f"https://github.com/pergolafabio/arcane-screen/releases/download/{VERSION}/PiPup.apk"
+PIPUP_APK_SHA256_URL = f"{PIPUP_APK_URL}.sha256"
 PIPUP_PORT = 7979
 POPUP_ID = "arcane_screen"
 
@@ -92,6 +92,8 @@ STATIC_URL = "/arcane_screen_static"
 FEED_URL = "/api/arcane_screen/feed/{key}/{screen}"
 ACT_URL = "/api/arcane_screen/act/{key}/{screen}"
 CAM_URL = "/api/arcane_screen/cam/{key}/{screen}/{i}"
+BROADCAST_URL = "/api/arcane_screen/broadcast/{key}/{screen}"
+BROADCAST_AUDIO_URL = "/api/arcane_screen/broadcast-audio/{token}"
 
 EVENT_NOTICE_CLEARED = "arcane_screen_notice_cleared"
 EVENT_WELCOME_CLOSED = "arcane_screen_welcome_closed"

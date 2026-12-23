@@ -12,6 +12,7 @@ import asyncio
 import hmac
 import json
 import logging
+import secrets
 import time
 from ipaddress import ip_address
 from typing import TYPE_CHECKING, Any
@@ -24,7 +25,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.network import is_cloud_connection
 from homeassistant.util.network import is_local
 
-from .const import ACT_URL, CAM_URL, DOMAIN, FEED_URL
+from .const import ACT_URL, BROADCAST_AUDIO_URL, BROADCAST_URL, CAM_URL, CONF_HA_URL, DOMAIN, FEED_URL
 
 if TYPE_CHECKING:
     from .manager import ScreenManager
@@ -32,6 +33,9 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 MAX_LISTENERS = 4
 KEEPALIVE = 25
+BROADCAST_AUDIO_TTL = 180
+BROADCAST_AUDIO_MAX = 8 * 1024 * 1024
+_AUDIO_TYPES = {"audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/x-wav"}
 
 
 class Line:
@@ -189,3 +193,84 @@ class CamView(HomeAssistantView):
         if body is None:
             raise web.HTTPNotFound
         return web.Response(body=body, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=30"})
+
+
+class BroadcastView(HomeAssistantView):
+    """Receive a short voice clip and ask selected Arcane Screens to play it through PiPup."""
+
+    url = BROADCAST_URL
+    name = "api:arcane_screen:broadcast"
+    requires_auth = False
+
+    async def post(self, request: web.Request, key: str, screen: str) -> web.Response:
+        source = _find(request, key, screen)
+        if source is None:
+            raise web.HTTPNotFound
+        content_type = request.content_type.lower()
+        if content_type not in _AUDIO_TYPES:
+            raise web.HTTPUnsupportedMediaType
+        try:
+            targets = json.loads(request.headers.get("X-Arcane-Targets", "[]"))
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        managers = _managers(request)
+        if not isinstance(targets, list) or not targets or len(targets) > 16 or any(
+            not isinstance(target, str) or target not in managers or target == screen for target in targets
+        ):
+            raise web.HTTPBadRequest
+
+        chunks: list[bytes] = []
+        length = 0
+        async for chunk in request.content.iter_chunked(64 * 1024):
+            length += len(chunk)
+            if length > BROADCAST_AUDIO_MAX:
+                raise web.HTTPRequestEntityTooLarge(max_size=BROADCAST_AUDIO_MAX, actual_size=length)
+            chunks.append(chunk)
+        if not length:
+            raise web.HTTPBadRequest
+
+        hass = request.app[KEY_HASS]
+        token = secrets.token_urlsafe(32)
+        audio_store = hass.data.setdefault(f"{DOMAIN}_broadcast_audio", {})
+        now = time.monotonic()
+        for old_token, (expires, _, _) in list(audio_store.items()):
+            if expires <= now:
+                audio_store.pop(old_token, None)
+        audio_store[token] = (now + BROADCAST_AUDIO_TTL, b"".join(chunks), content_type)
+        base = source.entry.data[CONF_HA_URL].rstrip("/")
+        audio_url = f"{base}{BROADCAST_AUDIO_URL.format(token=token)}"
+        selected = [managers[target_id] for target_id in dict.fromkeys(targets)]
+        results = await asyncio.gather(
+            *(target.screen.play_sound(audio_url, source.entry.title) for target in selected),
+            return_exceptions=True,
+        )
+        delivered = sum(result is True for result in results)
+        return web.json_response({"delivered": delivered, "total": len(set(targets))})
+
+
+class BroadcastAudioView(HomeAssistantView):
+    """Serve a short-lived audio clip to PiPup on the local network."""
+
+    url = BROADCAST_AUDIO_URL
+    name = "api:arcane_screen:broadcast_audio"
+    requires_auth = False
+
+    async def get(self, request: web.Request, token: str) -> web.Response:
+        try:
+            if not is_local(ip_address(request.remote)) or is_cloud_connection(request.app[KEY_HASS]):
+                raise web.HTTPNotFound
+        except ValueError:
+            raise web.HTTPNotFound from None
+        audio_store = request.app[KEY_HASS].data.get(f"{DOMAIN}_broadcast_audio", {})
+        now = time.monotonic()
+        for old_token, (expires, _, _) in list(audio_store.items()):
+            if expires <= now:
+                audio_store.pop(old_token, None)
+        item = audio_store.get(token)
+        if item is None or item[0] <= now:
+            raise web.HTTPNotFound
+        return web.Response(
+            body=item[1],
+            content_type=item[2],
+            headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+        )

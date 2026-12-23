@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.5.16
+
+- Added an Arcane PiPup build that declares microphone permission and grants WebView audio capture only to the configured HTTPS Home Assistant origin.
+- The integration installs the Arcane PiPup release APK, grants its microphone permission over ADB, and installs it automatically when the app version changes.
+- The release workflow builds and publishes `PiPup.apk` with a SHA-256 checksum from pinned PiPup v0.31.0 source.
+- Replacing the official PiPup signing certificate requires one uninstall/reinstall; PiPup app-local data is reset during that migration.
+
+## 0.1.5.15
+
+- Added a Main screen voice broadcast button to record a short message and send it to other configured Arcane Screens.
+- Added short-lived, local-only audio delivery through Home Assistant and PiPup playback on the selected screens.
+
 ## 0.1.5.14
 
 - Replaced the Android WebView native light color picker with an on-screen color palette.
