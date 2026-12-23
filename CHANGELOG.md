@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4.0
+
+- Added `arcane_screen.open_pipup_notification_settings`, which uses ADB to open PiPup's Android notification settings so its notification sound can be changed on the device.
+
 ## 0.1.3.9
 
 - Fixed a Main screen flash when switching directly between pages.

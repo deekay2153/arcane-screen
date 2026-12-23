@@ -205,6 +205,13 @@ class Screen:
     async def restart_pipup(self) -> None:
         await self.adb(*RESTART_CMDS)
 
+    async def open_pipup_notification_settings(self) -> None:
+        """Open PiPup's Android notification settings so its sound can be changed on the device."""
+        await self.adb(
+            "am start -a android.settings.APP_NOTIFICATION_SETTINGS "
+            f"--es android.provider.extra.APP_PACKAGE {PIPUP_PACKAGE}"
+        )
+
     async def pipup_installed_version(self) -> str | None:
         (out,) = await self.adb(f"dumpsys package {PIPUP_PACKAGE} | grep versionName")
         out = out.strip()
