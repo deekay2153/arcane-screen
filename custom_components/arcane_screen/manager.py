@@ -47,6 +47,8 @@ from .const import (
     MAX_PAGE_TILES,
     MAX_PAGES,
     OPT_BUTTONS,
+    OPT_BUTTON_NAMES,
+    OPT_BUTTON_ICONS,
     OPT_PAGES,
     PAGE_ICONS,
     OPT_BUTTONS_WHEN,
@@ -147,6 +149,8 @@ class ScreenManager:
                 "name": str(p.get("name") or "Page"),
                 "icon": icon if icon in PAGE_ICONS else "grid",
                 "buttons": [str(e) for e in (p.get("buttons") or [])],
+                "button_names": [str(v) if v is not None else "" for v in (p.get("button_names") or [])],
+                "button_icons": [str(v) if v is not None else "" for v in (p.get("button_icons") or [])],
                 "tiles": [str(e) for e in (p.get("tiles") or [])],
                 "button_rows": p.get("button_rows") or [],
                 "button_row_headers": p.get("button_row_headers") or [],
@@ -447,7 +451,20 @@ class ScreenManager:
         when = self.opts.get(OPT_BUTTONS_WHEN)
         show_buttons = not when or (self.hass.states.get(when) and self.hass.states.get(when).state == "on")
         if show_buttons and self.buttons:
-            data["buttons"] = [button_for(self.hass.states.get(e), e, i) for i, e in enumerate(self.buttons)]
+            names = self.opts.get(OPT_BUTTON_NAMES) or []
+            icons = self.opts.get(OPT_BUTTON_ICONS) or []
+            if not isinstance(names, list):
+                names = []
+            if not isinstance(icons, list):
+                icons = []
+            data["buttons"] = [
+                button_for(
+                    self.hass.states.get(e), e, i,
+                    names[i] if i < len(names) and isinstance(names[i], str) else "",
+                    icons[i] if i < len(icons) and isinstance(icons[i], str) else "",
+                )
+                for i, e in enumerate(self.buttons)
+            ]
         if pages := self.pages:
             entrances = bool(self.opts.get(OPT_OPEN_ENTRANCES, False))
             data["pages"] = [
@@ -455,7 +472,14 @@ class ScreenManager:
                     "i": n,
                     "name": _short(p["name"]),
                     "icon": p["icon"],
-                    "buttons": [button_for(self.hass.states.get(e), e, i) for i, e in enumerate(p["buttons"])],
+                    "buttons": [
+                        button_for(
+                            self.hass.states.get(e), e, i,
+                            p["button_names"][i] if i < len(p["button_names"]) else "",
+                            p["button_icons"][i] if i < len(p["button_icons"]) else "",
+                        )
+                        for i, e in enumerate(p["buttons"])
+                    ],
                     "tiles": [chip_for(self.hass.states.get(e), e, i, entrances) for i, e in enumerate(p["tiles"])],
                     "button_rows": p["button_rows"],
                     "button_row_headers": p["button_row_headers"],
@@ -761,11 +785,11 @@ def chip_for(st: State | None, eid: str, i: int, entrances: bool = False) -> dic
     return chip
 
 
-def button_for(st: State | None, eid: str, i: int) -> dict[str, Any]:
+def button_for(st: State | None, eid: str, i: int, name_override: str = "", icon_override: str = "") -> dict[str, Any]:
     domain = eid.split(".")[0]
     return {
         "i": i,
-        "name": _short(st.name) if st else eid,
+        "name": _short(name_override.strip()) if name_override.strip() else _short(st.name) if st else eid,
         "on": bool(st and st.state == "on"),
-        "icon": "bulb" if domain == "light" else "fan" if domain == "fan" else "play" if domain in PRESS_DOMAINS else "power",
+        "icon": icon_override or ("bulb" if domain == "light" else "fan" if domain == "fan" else "play" if domain in PRESS_DOMAINS else "power"),
     }

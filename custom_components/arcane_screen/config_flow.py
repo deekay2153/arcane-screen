@@ -34,6 +34,9 @@ from .const import (
     MAX_PAGE_TILES,
     MAX_PAGES,
     OPT_BUTTONS,
+    OPT_BUTTON_NAMES,
+    OPT_BUTTON_ICONS,
+    BUTTON_ICONS,
     OPT_PAGES,
     PAGE_ICONS,
     OPT_BUTTONS_WHEN,
@@ -172,12 +175,101 @@ class ArcaneScreenOptions(OptionsFlow):
 
     def __init__(self) -> None:
         self._page: int | None = None     # index of the page being edited, None = a new one
+        self._button_target: tuple[str, int, int] | None = None
 
     def _pages(self) -> list[dict[str, Any]]:
         return [dict(p) for p in (self.config_entry.options.get(OPT_PAGES) or []) if isinstance(p, dict)]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["main", "pages", "copy_config"])
+        return self.async_show_menu(step_id="init", menu_options=["main", "pages", "button_display", "copy_config"])
+
+    def _button_targets(self) -> list[selector.SelectOptionDict]:
+        targets: list[selector.SelectOptionDict] = []
+        for i, entity_id in enumerate(self.config_entry.options.get(OPT_BUTTONS, []) or []):
+            state = self.hass.states.get(entity_id)
+            label = state.name if state else entity_id
+            targets.append(selector.SelectOptionDict(value=f"main:{i}", label=f"Main · {i + 1}. {label}"))
+        for page_i, page in enumerate(self._pages()):
+            for button_i, entity_id in enumerate(page.get("buttons", []) or []):
+                state = self.hass.states.get(entity_id)
+                label = state.name if state else entity_id
+                targets.append(selector.SelectOptionDict(
+                    value=f"page:{page_i}:{button_i}",
+                    label=f"{page.get('name') or 'Page'} · {button_i + 1}. {label}",
+                ))
+        return targets
+
+    async def async_step_button_display(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        targets = self._button_targets()
+        if user_input is not None:
+            try:
+                parts = user_input["button"].split(":")
+                if parts[0] == "main" and len(parts) == 2:
+                    self._button_target = ("main", 0, int(parts[1]))
+                elif parts[0] == "page" and len(parts) == 3:
+                    self._button_target = ("page", int(parts[1]), int(parts[2]))
+                else:
+                    raise ValueError
+            except (KeyError, ValueError):
+                return await self.async_step_init()
+            return await self.async_step_button_display_edit()
+        fields = {}
+        if targets:
+            fields[vol.Required("button")] = selector.SelectSelector(
+                selector.SelectSelectorConfig(options=targets, mode=selector.SelectSelectorMode.LIST)
+            )
+        return self.async_show_form(step_id="button_display", data_schema=vol.Schema(fields))
+
+    async def async_step_button_display_edit(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self._button_target is None:
+            return await self.async_step_init()
+        scope, page_i, button_i = self._button_target
+        options = dict(self.config_entry.options)
+        if scope == "main":
+            buttons = list(options.get(OPT_BUTTONS, []) or [])
+            names = list(options.get(OPT_BUTTON_NAMES, []) or [])
+            icons = list(options.get(OPT_BUTTON_ICONS, []) or [])
+            if button_i >= len(buttons):
+                return await self.async_step_button_display()
+        else:
+            pages = self._pages()
+            if page_i >= len(pages) or button_i >= len(pages[page_i].get("buttons", []) or []):
+                return await self.async_step_button_display()
+            names = list(pages[page_i].get("button_names", []) or [])
+            icons = list(pages[page_i].get("button_icons", []) or [])
+        entity_id = buttons[button_i] if scope == "main" else pages[page_i]["buttons"][button_i]
+        state = self.hass.states.get(entity_id)
+        button_label = state.name if state else entity_id
+        current_name = names[button_i] if button_i < len(names) else ""
+        current_icon = icons[button_i] if button_i < len(icons) else ""
+        if user_input is not None:
+            while len(names) <= button_i:
+                names.append("")
+            while len(icons) <= button_i:
+                icons.append("")
+            names[button_i] = str(user_input["name"]).strip()
+            icons[button_i] = user_input["icon"]
+            if scope == "main":
+                options[OPT_BUTTON_NAMES] = names
+                options[OPT_BUTTON_ICONS] = icons
+            else:
+                pages[page_i]["button_names"] = names
+                pages[page_i]["button_icons"] = icons
+                options[OPT_PAGES] = pages
+            self._button_target = None
+            return self.async_create_entry(data=options)
+        icon_options = [selector.SelectOptionDict(value="", label="Default")]
+        icon_options.extend(selector.SelectOptionDict(value=icon, label=icon) for icon in BUTTON_ICONS)
+        return self.async_show_form(
+            step_id="button_display_edit",
+            data_schema=vol.Schema({
+                vol.Required("name", default=current_name): str,
+                vol.Required("icon", default=current_icon): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=icon_options)
+                ),
+            }),
+            description_placeholders={"button": button_label},
+        )
 
     async def async_step_copy_config(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
@@ -221,8 +313,22 @@ class ArcaneScreenOptions(OptionsFlow):
                         if not isinstance(imported[key], list):
                             raise ValueError
                         imported[key] = imported[key][:limit]
+                imported[OPT_BUTTON_NAMES] = _parse_button_overrides(
+                    imported.get(OPT_BUTTON_NAMES, []), len(imported.get(OPT_BUTTONS, []))
+                )
+                imported[OPT_BUTTON_ICONS] = _parse_button_overrides(
+                    imported.get(OPT_BUTTON_ICONS, []), len(imported.get(OPT_BUTTONS, [])), icons=True
+                )
                 if OPT_PAGES in imported and (not isinstance(imported[OPT_PAGES], list) or len(imported[OPT_PAGES]) > MAX_PAGES):
                     raise ValueError
+                for page in imported.get(OPT_PAGES, []):
+                    if not isinstance(page, dict):
+                        raise ValueError
+                    page_buttons = page.get("buttons", [])
+                    if not isinstance(page_buttons, list):
+                        raise ValueError
+                    page["button_names"] = _parse_button_overrides(page.get("button_names", []), len(page_buttons))
+                    page["button_icons"] = _parse_button_overrides(page.get("button_icons", []), len(page_buttons), icons=True)
                 if "script_data" in imported and not isinstance(imported["script_data"], dict):
                     raise ValueError
             except (KeyError, TypeError, ValueError, json.JSONDecodeError):
@@ -282,6 +388,8 @@ class ArcaneScreenOptions(OptionsFlow):
                         "name": str(user_input.get("name") or "").strip() or "Page",
                         "icon": user_input.get("icon") or "grid",
                         "buttons": list(user_input.get("buttons", [])),
+                        "button_names": _parse_button_overrides(cur.get("button_names", []), len(user_input.get("buttons", []))),
+                        "button_icons": _parse_button_overrides(cur.get("button_icons", []), len(user_input.get("buttons", [])), icons=True),
                         "tiles": list(user_input.get("tiles", [])),
                         "header": user_input.get("header", "").strip(),
                         "button_rows": _parse_rows(user_input.get("button_rows", "")),
@@ -344,10 +452,22 @@ class ArcaneScreenOptions(OptionsFlow):
                     script_data = json.loads(user_input.get("script_data", "{}") or "{}")
                     if not isinstance(script_data, dict):
                         raise ValueError
+                    button_names = _parse_button_overrides(
+                        self.config_entry.options.get(OPT_BUTTON_NAMES, []), len(user_input.get(OPT_BUTTONS, []))
+                    )
+                    button_icons = _parse_button_overrides(
+                        self.config_entry.options.get(OPT_BUTTON_ICONS, []), len(user_input.get(OPT_BUTTONS, [])), icons=True
+                    )
                 except (ValueError, json.JSONDecodeError):
                     errors["base"] = "invalid_layout_or_script_data"
                 else:
-                    return self.async_create_entry(data={**user_input, "script_data": script_data, OPT_PAGES: self._pages()})
+                    return self.async_create_entry(data={
+                        **user_input,
+                        "script_data": script_data,
+                        OPT_BUTTON_NAMES: button_names,
+                        OPT_BUTTON_ICONS: button_icons,
+                        OPT_PAGES: self._pages(),
+                    })
         o = self.config_entry.options
 
         def opt(key: str, default: Any = None) -> Any:
@@ -394,3 +514,19 @@ def _parse_headers(value: Any) -> list[str]:
     if not isinstance(headers, list) or any(not isinstance(header, str) for header in headers):
         raise ValueError("Row headings must be a JSON list of strings")
     return headers
+
+
+def _parse_button_overrides(value: Any, button_count: int, icons: bool = False) -> list[str]:
+    """Optional per-position button label or icon lists, aligned with the selected button order."""
+    if not value:
+        return []
+    values = json.loads(value) if isinstance(value, str) else value
+    if (
+        not isinstance(values, list)
+        or any(not isinstance(item, str) for item in values)
+    ):
+        raise ValueError("Button overrides must be a JSON string list aligned with the selected buttons")
+    values = [item.strip() for item in values[:button_count]]
+    if icons and any(item and item not in BUTTON_ICONS for item in values):
+        raise ValueError("Unsupported button icon")
+    return values

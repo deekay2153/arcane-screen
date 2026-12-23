@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.4.6"
+VERSION = "0.1.4.8"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -32,6 +32,8 @@ OPT_WEATHER_HOURLY = "weather_hourly"  # optional: some providers (BOM) keep hou
 OPT_CALENDARS = "calendars"
 OPT_CHIPS = "chips"
 OPT_BUTTONS = "buttons"
+OPT_BUTTON_NAMES = "button_names"
+OPT_BUTTON_ICONS = "button_icons"
 OPT_BUTTONS_WHEN = "buttons_when"   # optional on/off entity: buttons only while it is on (e.g. babysitter mode)
 OPT_CALL = "call_entity"            # optional entity that is busy while the intercom is ringing / in a call
 OPT_RESTART_TIME = "restart_time"
@@ -58,6 +60,12 @@ MAX_PAGE_TILES = 10000
 PAGE_ICONS = (
     "grid", "home", "bulb", "power", "fan", "thermo", "flame", "snow", "drop", "bolt", "shield", "lock",
     "door", "garage", "blinds", "window", "person", "note", "play", "sun", "leaf", "battery", "bell",
+)
+BUTTON_ICONS = (
+    "sun", "moon", "partly", "cloud", "rain", "storm", "fog", "snow", "flame", "thermo", "drop", "bolt",
+    "battery", "leaf", "shield", "shieldon", "garage", "garageopen", "door", "window", "blinds", "lock",
+    "unlock", "bulb", "fan", "power", "person", "note", "play", "alert", "bell", "truck", "bin", "check",
+    "grid", "home", "dot",
 )
 
 # States of the call entity that mean "no call".

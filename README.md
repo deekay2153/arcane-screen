@@ -79,11 +79,14 @@ Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens
 |---|---|
 | Name / icon | What the button in the row shows. |
 | Big buttons | Any number of entities from any domain. A tap toggles, runs, or opens/closes them where supported. Hold a light button to raise brightness. |
+| Button names / icons | Open **Customize big button names and icons**, select a button, then enter its display name and choose an icon. Each button can be customized separately. |
 | Entities and sensors | Any number of entities, shown as tiles with their value or state. A tap opens the same card as a chip (with on/off, open/close, run where allowed). |
 | Headers and row sizes | Page-only controls. Enter row sizes as JSON, for example `[5, 7]` for five tiles on the first row and seven on the second. Use row-header JSON such as `["", "Upstairs"]` to label the second row. Rows default to seven when the size list runs out. |
 | Position / delete | Move the page along the row, or remove it. |
 
 The same rules as the chips apply: locks and alarms stay view-only, and gates, garage doors and doors only get Open/Close if that option is on.
+
+The **Customize big button names and icons** option lists the Main screen and page buttons together. Select a button, enter a label such as “Sweep upstairs,” and choose an icon from the list. Leave its name empty and choose **Default** to restore the entity's normal display. This only changes how the button looks; its action and script data stay the same.
 
 ### Button rows and script data
 

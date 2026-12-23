@@ -43,6 +43,7 @@
         "menu_options": {
           "main": "Main screen (weather, calendars, chips, buttons, …)",
           "pages": "Pages (the row of buttons above the chips)",
+          "button_display": "Customize big button names and icons",
           "copy_config": "Export / import configuration"
         }
       },
@@ -58,6 +59,16 @@
         "description": "Export copies this screen's options as JSON. Import replaces this screen's options with the JSON from another screen.",
         "data": {"operation": "Choose export or import"}
       },
+      "button_display": {
+        "title": "Choose a button to customize",
+        "description": "Select a big button from the Main screen or a page. You can give each button its own display name and icon.",
+        "data": {"button": "Big button"}
+      },
+      "button_display_edit": {
+        "title": "Customize button: {button}",
+        "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
+        "data": {"name": "Button name", "icon": "Button icon"}
+      },
       "export_config": {
         "title": "Export screen config",
         "description": "Copy all JSON from the field below. On the other screen, open Export / import configuration and choose Import.",
@@ -70,7 +81,7 @@
       },
       "page": {
         "title": "Page: {page}",
-        "description": "Big buttons toggle lights and switches, or run scripts and scenes. Entities show as tiles with their state (sensors, alarm, covers, climate…); a tap opens a card with the same controls as a chip.",
+        "description": "Big buttons toggle lights and switches, or run scripts and scenes. Button names and icons are optional JSON string lists aligned with the selected button order; use an empty string to keep a default. Entities show as tiles with their state (sensors, alarm, covers, climate…); a tap opens a card with the same controls as a chip.",
         "data": {
           "name": "Name on the button",
           "icon": "Icon",
@@ -88,6 +99,7 @@
       },
       "main": {
         "title": "What the screen shows",
+        "description": "Use Customize big button names and icons to set a separate name and icon for each big button.",
         "data": {
           "weather": "Weather",
           "weather_hourly": "Hourly weather (optional, if your provider keeps hourly on a separate entity)",
@@ -113,7 +125,7 @@
       "too_many_pages": "There are already 8 pages: change or delete one.",
       "too_many_page_buttons": "Too many page buttons.",
       "too_many_tiles": "Too many entities.",
-      "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7, row headers as a JSON list of strings, and script data as a JSON object.",
+      "invalid_layout_or_script_data": "Check row sizes, row headers, script data, and button name/icon overrides. Overrides must be JSON string lists aligned with button order; icons must use a supported icon name.",
       "invalid_import": "That configuration JSON is invalid or contains unsupported options. Export it again from another Arcane Screen entry."
     }
   },

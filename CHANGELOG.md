@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4.8
+
+- Replaced JSON button name / icon overrides with a guided UI to select and customize each Main screen or page big button.
+
+## 0.1.4.7
+
+- Added per-button name and icon overrides for Main screen and page buttons, with values aligned to selected button order.
+
 ## 0.1.4.6
 
 - Refresh Android Settings before opening PiPup's notification page so the global notification toggle reflects the latest ADB state.
