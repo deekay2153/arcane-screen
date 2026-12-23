@@ -185,6 +185,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .popcard { width: 640px; border-radius: 30px; overflow: hidden; }
 #popCard { will-change: transform, opacity; }
 .pscroll { max-height: 528px; overflow: hidden; touch-action: none; }
+.pscroll.light-controls { touch-action: auto; }
 .pbody { box-sizing: border-box; padding: 18px 22px 20px; will-change: transform; }
 #tapfx { position: absolute; z-index: 30; pointer-events: none; background: rgba(255, 255, 255, .2); opacity: 0; will-change: opacity; transition: opacity 220ms ease-out; }
 #tapfx.on { opacity: 1; transition: none; }
@@ -728,7 +729,7 @@ function renderPage() {
   box.querySelector('.pgt b').textContent = p.name;
   function rowsHtml(items, sizes, headers, make, title, defaultCount) {
     if (!items || !items.length) return '';
-    var out = '<div class="glass card pgcard"><div class="lab">' + title + '</div>', at = 0, rowIndex = 0;
+    var out = '<div class="glass card pgcard">' + (title ? '<div class="lab">' + esc(title) + '</div>' : ''), at = 0, rowIndex = 0;
     while (at < items.length) {
       var count = sizes && sizes.length ? (sizes[rowIndex] || defaultCount) : defaultCount;
       count = Math.max(1, Math.min(7, count));
@@ -739,8 +740,8 @@ function renderPage() {
     }
     return out + '</div>';
   }
-  h += rowsHtml(p.buttons, p.button_rows, p.button_row_headers, function (b) { return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '" data-p="' + p.i + '" data-domain="' + esc(b.domain || '') + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>'; }, p.header || 'BUTTONS', 7);
-  h += rowsHtml(p.tiles, p.tile_rows, p.tile_row_headers, function (c) { return pageTile(c, p.i); }, p.tile_header || 'DEVICES &amp; SENSORS', p.tile_columns || 2);
+  h += rowsHtml(p.buttons, p.button_rows, p.button_row_headers, function (b) { return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '" data-p="' + p.i + '" data-domain="' + esc(b.domain || '') + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>'; }, p.header, 7);
+  h += rowsHtml(p.tiles, p.tile_rows, p.tile_row_headers, function (c) { return pageTile(c, p.i); }, p.tile_header, p.tile_columns || 2);
   el('pgBody').innerHTML = h || '<div class="pgempty">Nothing on this page yet.<br>Add buttons and entities in the integration\'s options, under Pages.</div>';
   el('pgBody').style.cssText = h ? 'display:flex;flex-direction:column;gap:14px' : 'display:flex;flex:1 1 auto';
 }
@@ -866,6 +867,7 @@ function popOpen() { var c = el('pop').classList; return !c.contains('hidden') &
 function popFill(kind) {
   if (!POPS[kind] || (!CUR && kind !== 'walls')) return false;
   el('popBody').innerHTML = POPS[kind](CUR);
+  el('popScroll').classList.toggle('light-controls', kind === 'light');
   popSet(0, 0);
   return true;
 }
@@ -929,6 +931,7 @@ function popAction(b) {
       popTimer = setTimeout(closePop, 30000);
     });
 }
+var lightInputTimer = null;
 function sendLightControl(input) {
   if (!input || !popLight || !ACT) return;
   var action = input.getAttribute('data-light-control'), value;
@@ -952,16 +955,21 @@ function sendLightControl(input) {
     popTimer = setTimeout(closePop, 30000);
   });
 }
+function queueLightControl(input) {
+  clearTimeout(lightInputTimer);
+  lightInputTimer = setTimeout(function () { sendLightControl(input); }, 180);
+}
 el('root').addEventListener('input', function (e) {
   var input = e.target.closest('[data-light-control]');
   if (!input || !popOpen()) return;
   var row = input.previousElementSibling;
   var output = row && row.querySelector('output');
   if (output) output.textContent = input.getAttribute('data-light-control') === 'brightness' ? Math.round(+input.value * 100 / 255) + '%' : input.value + ' K';
+  if (input.getAttribute('data-light-control') !== 'color') queueLightControl(input);
 });
 el('root').addEventListener('change', function (e) {
   var input = e.target.closest('[data-light-control]');
-  if (input && popOpen()) sendLightControl(input);
+  if (input && popOpen()) { clearTimeout(lightInputTimer); sendLightControl(input); }
 });
 
 // ---------- exit: tell Home Assistant (it brings the page back later), and ask PiPup to close this window ----------

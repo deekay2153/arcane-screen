@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5.12
+
+- Fixed touch handling for light brightness and color-temperature controls on Android WebView screens.
+
+## 0.1.5.11
+
+- Removed default section labels from pages when their optional headers are blank.
+
 ## 0.1.5.10
 
 - Fixed a missing import that stopped the screen data feed after adding Main screen chip customization.
