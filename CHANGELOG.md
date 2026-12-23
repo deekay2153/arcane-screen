@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4.6
+
+- Refresh Android Settings before opening PiPup's notification page so the global notification toggle reflects the latest ADB state.
+
 ## 0.1.4.5
 
 - Added `arcane_screen.open_system_settings` to open the Android Settings home screen on a selected device over ADB.

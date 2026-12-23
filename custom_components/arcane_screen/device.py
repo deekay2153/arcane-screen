@@ -208,7 +208,7 @@ class Screen:
     async def open_pipup_notification_settings(self) -> None:
         """Open PiPup's Android notification settings so its sound can be changed on the device."""
         await self.adb(
-            "am start -a android.settings.APP_NOTIFICATION_SETTINGS "
+            "am start -S -a android.settings.APP_NOTIFICATION_SETTINGS "
             f"--es android.provider.extra.APP_PACKAGE {PIPUP_PACKAGE}"
         )
 
