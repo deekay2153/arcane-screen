@@ -233,17 +233,6 @@ class Screen:
         """Open the Android Settings home screen on the device."""
         await self.adb("am start -a android.settings.SETTINGS")
 
-    async def set_pipup_notifications(self, enabled: bool) -> None:
-        """Enable or block all PiPup Android notifications through AppOps and confirm the stored mode."""
-        mode = "allow" if enabled else "ignore"
-        _, state = await self.adb(
-            f"cmd appops set {PIPUP_PACKAGE} POST_NOTIFICATION {mode}",
-            f"cmd appops get {PIPUP_PACKAGE} POST_NOTIFICATION",
-        )
-        is_ignored = "POST_NOTIFICATION: ignore" in state
-        if is_ignored == enabled:
-            raise ScreenError(f"Android didn't apply PiPup's notification setting: {state or 'no status returned'}")
-
     async def pipup_installed_version(self) -> str | None:
         (out,) = await self.adb(f"dumpsys package {PIPUP_PACKAGE} | grep versionName")
         out = out.strip()
@@ -340,17 +329,16 @@ class Screen:
             f"pm grant {PIPUP_PACKAGE} android.permission.RECORD_AUDIO",
             f"cmd appops set {PIPUP_PACKAGE} RECORD_AUDIO allow",
         ]
+        grant_indices = [0]
         if sdk_text.strip().isdigit() and int(sdk_text.strip()) >= 33:
-            permission_commands.extend((
-                f"pm grant {PIPUP_PACKAGE} android.permission.POST_NOTIFICATIONS",
-                f"cmd appops set {PIPUP_PACKAGE} POST_NOTIFICATION allow",
-            ))
+            grant_indices.append(len(permission_commands))
+            permission_commands.append(f"pm grant {PIPUP_PACKAGE} android.permission.POST_NOTIFICATIONS")
         adb_results = await self.adb(
             *permission_commands,
             f"appops set {PIPUP_PACKAGE} SYSTEM_ALERT_WINDOW allow",
             *RESTART_CMDS,
         )
-        grant_results = adb_results[:len(permission_commands):2]
+        grant_results = [adb_results[index] for index in grant_indices]
         if any("not requested" in result.lower() or "exception" in result.lower() for result in grant_results):
             raise ScreenError("Arcane PiPup didn't accept one of the required Android permissions")
         for _ in range(20):

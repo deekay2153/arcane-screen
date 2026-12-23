@@ -164,7 +164,6 @@
           "call_entity": "Intercom call entity (optional): the dashboard steps aside while it isn't idle",
           "clock_24h": "24-hour clock",
           "open_entrances": "Let chips open gates, garage doors and doors (anyone who can reach the screen's network could)",
-          "pipup_notifications": "Allow PiPup Android notifications (all channels)",
           "broadcast_url": "HTTPS Home Assistant URL for voice broadcast (optional; leave blank to hide broadcast)",
           "return_minutes": "Come back this many minutes after the exit button",
           "restart_time": "Nightly PiPup restart time",

@@ -1,44 +1,36 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 4b0d5dc..dc6bbfc 100644
+index 714f6fd..32a4b5f 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -9,8 +9,8 @@ android {
          applicationId "nl.rogro82.pipup"
          minSdkVersion 23
          targetSdkVersion 34
--        versionCode 71
--        versionName "0.31.0"
-+        versionCode 74
-+        versionName "0.31.3-arcane1"
+-        versionCode 90
+-        versionName "1.2.0"
++        versionCode 91
++        versionName "1.2.0-arcane1"
      }
      compileOptions {
          coreLibraryDesugaringEnabled true
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 0b21972..671e08f 100644
+index 3fe4365..ac2e5a6 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -5,6 +5,9 @@
+@@ -5,6 +5,8 @@
  
      <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
      <uses-permission android:name="android.permission.INTERNET"/>
 +    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 +    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
-+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
      <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
      <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
      <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-@@ -169,4 +171,4 @@
-         </activity>
-     </application>
- 
--</manifest>
-\ No newline at end of file
-+</manifest>
 diff --git a/app/src/main/java/nl/rogro82/pipup/PopupView.kt b/app/src/main/java/nl/rogro82/pipup/PopupView.kt
-index 4c03b73..c1a082d 100644
+index 9fae16d..c6c04d9 100644
 --- a/app/src/main/java/nl/rogro82/pipup/PopupView.kt
 +++ b/app/src/main/java/nl/rogro82/pipup/PopupView.kt
-@@ -722,6 +722,15 @@ sealed class PopupView(context: Context, val popup: PopupProps) : LinearLayout(c
+@@ -1039,6 +1039,15 @@ sealed class PopupView(context: Context, val popup: PopupProps) : LinearLayout(c
                  }
                  // The watcher signals through the document title — no JS bridge needed.
                  webChromeClient = object : android.webkit.WebChromeClient() {

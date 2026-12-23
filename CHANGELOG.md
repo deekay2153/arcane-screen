@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.19
+
+- Updated the custom PiPup APK base from v0.31.0 to upstream v1.2.0 while retaining Arcane's restricted HTTPS microphone access.
+- Removed the unreliable all-channel notification toggle from screen options and stopped overriding Android's notification setting at startup. Use `arcane_screen.open_pipup_notification_settings` to change the Service channel manually.
+
 ## 0.1.5.18
 
 - Added an optional HTTPS Home Assistant origin for voice broadcast; the microphone button stays hidden when it is blank.

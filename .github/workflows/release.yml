@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-          git clone --depth 1 --branch v0.31.0 https://github.com/mhoogenbosch/PiPup.git "$RUNNER_TEMP/PiPup"
+          git clone --depth 1 --branch v1.2.0 https://github.com/mhoogenbosch/PiPup.git "$RUNNER_TEMP/PiPup"
           git -C "$RUNNER_TEMP/PiPup" apply "$GITHUB_WORKSPACE/tools/pipup-mic.patch"
           cd "$RUNNER_TEMP/PiPup"
           ./gradlew --no-daemon assembleDebug
