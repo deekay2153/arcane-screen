@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.13
+
+- Opened light controls directly when a light button is held, without relying on Android WebView to synthesize a click.
+
 ## 0.1.5.12
 
 - Fixed touch handling for light brightness and color-temperature controls on Android WebView screens.

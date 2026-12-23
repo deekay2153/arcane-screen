@@ -770,21 +770,22 @@ function send(body) {
   return fetch(ACT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error(r.status); });
 }
 var heldButton = null;
+function openLightControls(b) {
+  if (!b || !CUR) return;
+  var index = +b.getAttribute('data-btn'), pageIndex = b.hasAttribute('data-p') ? +b.getAttribute('data-p') : -1;
+  var list = pageIndex >= 0 ? ((CUR.pages || [])[pageIndex] || {}).buttons : CUR.buttons;
+  popLight = (list || [])[index] || null;
+  if (!popLight) return;
+  popLight.i = index;
+  popPage = pageIndex;
+  popChip = -1;
+  openPop('light');
+}
 function btnTap(b) {
   if (b.classList.contains('busy') || !ACT) return;
   var isHeld = heldButton === b;
   heldButton = null;
-  if (isHeld && b.getAttribute('data-domain') === 'light') {
-    var index = +b.getAttribute('data-btn'), pageIndex = b.hasAttribute('data-p') ? +b.getAttribute('data-p') : -1;
-    var list = pageIndex >= 0 ? ((CUR.pages || [])[pageIndex] || {}).buttons : CUR.buttons;
-    popLight = (list || [])[index] || null;
-    if (!popLight) return;
-    popLight.i = index;
-    popPage = pageIndex;
-    popChip = -1;
-    openPop('light');
-    return;
-  }
+  if (isHeld && b.getAttribute('data-domain') === 'light') { openLightControls(b); return; }
   b.classList.add('busy'); b.classList.toggle('on');
   var body = { kind: 'button', i: +b.getAttribute('data-btn'), hold: isHeld };
   if (b.hasAttribute('data-p')) body.p = +b.getAttribute('data-p');
@@ -989,6 +990,7 @@ function exitToHome(b) {
 var suppressPageClick = false;
 el('root').addEventListener('click', function (e) {
   var t = e.target;
+  if (suppressLightHoldClick) { suppressLightHoldClick = false; e.preventDefault(); return; }
   if (suppressCameraClick) { suppressCameraClick = false; e.preventDefault(); return; }
   if (suppressPageClick) { suppressPageClick = false; e.preventDefault(); return; }
   if (t.closest('#banner')) { hideBanner(); return; }
@@ -1064,8 +1066,9 @@ el('cameraPage').addEventListener('pointerup', function (e) {
 });
 el('cameraPage').addEventListener('pointercancel', function () { cameraSwipe = null; });
 // Finger down: a highlight straight away; a popout is laid out while the finger is still on the glass.
-var pressed = null, coolTimer = null, holdTimer = null;
+var pressed = null, coolTimer = null, holdTimer = null, suppressLightHoldClick = false;
 el('root').addEventListener('pointerdown', function (e) {
+  suppressLightHoldClick = false;
   var hit = e.target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], [data-page-nav], [data-camera-action], [data-camera-tile], #cameraOpen, #exit, #pageExit, .act, [data-wall]');
   if (!hit) return;
   pressed = hit;
@@ -1075,7 +1078,15 @@ el('root').addEventListener('pointerdown', function (e) {
   var kind = !popOpen() && hit.getAttribute('data-pop');
   clearTimeout(coolTimer);
   clearTimeout(holdTimer);
-  if (hit.hasAttribute('data-btn')) holdTimer = setTimeout(function () { if (pressed === hit) heldButton = hit; }, 650);
+  if (hit.hasAttribute('data-btn')) holdTimer = setTimeout(function () {
+    if (pressed !== hit) return;
+    heldButton = hit;
+    if (hit.getAttribute('data-domain') === 'light') {
+      heldButton = null;
+      suppressLightHoldClick = true;
+      openLightControls(hit);
+    }
+  }, 650);
   if (kind && kind !== 'chip') {
     var go = function () { if (go.done) return; go.done = true; if (pressed === hit) warmPop(kind); };
     requestAnimationFrame(function () { setTimeout(go, 0); });
