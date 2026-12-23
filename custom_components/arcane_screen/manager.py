@@ -147,6 +147,12 @@ class ScreenManager:
                 "icon": icon if icon in PAGE_ICONS else "grid",
                 "buttons": [str(e) for e in (p.get("buttons") or [])],
                 "tiles": [str(e) for e in (p.get("tiles") or [])],
+                "button_rows": p.get("button_rows") or [],
+                "button_row_headers": p.get("button_row_headers") or [],
+                "tile_rows": p.get("tile_rows") or [],
+                "tile_row_headers": p.get("tile_row_headers") or [],
+                "header": str(p.get("header") or ""),
+                "tile_header": str(p.get("tile_header") or ""),
             })
         return out
 
@@ -446,6 +452,12 @@ class ScreenManager:
                     "icon": p["icon"],
                     "buttons": [button_for(self.hass.states.get(e), e, i) for i, e in enumerate(p["buttons"])],
                     "tiles": [chip_for(self.hass.states.get(e), e, i, entrances) for i, e in enumerate(p["tiles"])],
+                    "button_rows": p["button_rows"],
+                    "button_row_headers": p["button_row_headers"],
+                    "tile_rows": p["tile_rows"],
+                    "tile_row_headers": p["tile_row_headers"],
+                    "header": p["header"],
+                    "tile_header": p["tile_header"],
                 }
                 for n, p in enumerate(pages)
             ]

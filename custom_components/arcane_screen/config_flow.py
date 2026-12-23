@@ -176,7 +176,60 @@ class ArcaneScreenOptions(OptionsFlow):
         return [dict(p) for p in (self.config_entry.options.get(OPT_PAGES) or []) if isinstance(p, dict)]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["main", "pages"])
+        return self.async_show_menu(step_id="init", menu_options=["main", "pages", "copy_config"])
+
+    async def async_step_copy_config(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            if user_input.get("operation") == "export":
+                return await self.async_step_export_config()
+            return await self.async_step_import_config()
+        return self.async_show_form(
+            step_id="copy_config",
+            data_schema=vol.Schema({
+                vol.Required("operation"): selector.SelectSelector(selector.SelectSelectorConfig(
+                    options=["export", "import"], translation_key="config_transfer"
+                )),
+            }),
+        )
+
+    async def async_step_export_config(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return await self.async_step_init()
+        exported = json.dumps(dict(self.config_entry.options), indent=2, ensure_ascii=False)
+        return self.async_show_form(
+            step_id="export_config",
+            data_schema=vol.Schema({
+                vol.Required("config_json", default=exported): selector.TextSelector(
+                    selector.TextSelectorConfig(multiline=True)
+                ),
+            }),
+        )
+
+    async def async_step_import_config(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                imported = json.loads(user_input["config_json"])
+                if not isinstance(imported, dict):
+                    raise ValueError
+                # Older releases exposed row controls on the main screen. Those controls are now page-only.
+                for legacy_key in ("button_rows", "button_row_headers", "tile_rows", "tile_row_headers"):
+                    imported.pop(legacy_key, None)
+                if OPT_PAGES in imported and (not isinstance(imported[OPT_PAGES], list) or len(imported[OPT_PAGES]) > MAX_PAGES):
+                    raise ValueError
+                if "script_data" in imported and not isinstance(imported["script_data"], dict):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+                errors["base"] = "invalid_import"
+            else:
+                return self.async_create_entry(data=imported)
+        return self.async_show_form(
+            step_id="import_config",
+            data_schema=vol.Schema({
+                vol.Required("config_json"): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),
+            }),
+            errors=errors,
+        )
 
     async def async_step_pages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -226,8 +279,10 @@ class ArcaneScreenOptions(OptionsFlow):
                         "tiles": list(user_input.get("tiles", [])),
                         "header": user_input.get("header", "").strip(),
                         "button_rows": _parse_rows(user_input.get("button_rows", "")),
+                        "button_row_headers": _parse_headers(user_input.get("button_row_headers", "")),
                         "tile_header": user_input.get("tile_header", "").strip(),
                         "tile_rows": _parse_rows(user_input.get("tile_rows", "")),
+                        "tile_row_headers": _parse_headers(user_input.get("tile_row_headers", "")),
                     }
                 except (ValueError, json.JSONDecodeError):
                     errors["base"] = "invalid_layout_or_script_data"
@@ -253,8 +308,10 @@ class ArcaneScreenOptions(OptionsFlow):
             vol.Optional("tiles", description=sug("tiles")): _entities(None, True),
             vol.Optional("header", default=cur.get("header", "")): str,
             vol.Optional("button_rows", default=json.dumps(cur.get("button_rows", []))): str,
+            vol.Optional("button_row_headers", default=json.dumps(cur.get("button_row_headers", []))): str,
             vol.Optional("tile_header", default=cur.get("tile_header", "")): str,
             vol.Optional("tile_rows", default=json.dumps(cur.get("tile_rows", []))): str,
+            vol.Optional("tile_row_headers", default=json.dumps(cur.get("tile_row_headers", []))): str,
         }
         if editing:
             fields[vol.Required("position", default=self._page + 1)] = selector.NumberSelector(
@@ -278,16 +335,13 @@ class ArcaneScreenOptions(OptionsFlow):
             else:
                 # the pages are edited on their own screen: keep them
                 try:
-                    rows = _parse_rows(user_input.get("button_rows", ""))
-                    tile_rows = _parse_rows(user_input.get("tile_rows", ""))
                     script_data = json.loads(user_input.get("script_data", "{}") or "{}")
                     if not isinstance(script_data, dict):
                         raise ValueError
                 except (ValueError, json.JSONDecodeError):
                     errors["base"] = "invalid_layout_or_script_data"
                 else:
-                    return self.async_create_entry(data={**user_input, "button_rows": rows, "tile_rows": tile_rows,
-                                                         "script_data": script_data, OPT_PAGES: self._pages()})
+                    return self.async_create_entry(data={**user_input, "script_data": script_data, OPT_PAGES: self._pages()})
         o = self.config_entry.options
 
         def opt(key: str, default: Any = None) -> Any:
@@ -302,8 +356,6 @@ class ArcaneScreenOptions(OptionsFlow):
                 vol.Optional(OPT_CHIPS, description=opt(OPT_CHIPS)): _entities(None, True),
                 vol.Optional(OPT_BUTTONS, description=opt(OPT_BUTTONS)): _entities(None, True),
                 vol.Optional("script_data", default=json.dumps(o.get("script_data", {}))): str,
-                vol.Optional("button_rows", default=json.dumps(o.get("button_rows", []))): str,
-                vol.Optional("tile_rows", default=json.dumps(o.get("tile_rows", []))): str,
                 vol.Optional(OPT_BUTTONS_WHEN, description=opt(OPT_BUTTONS_WHEN)): _entities(["input_boolean", "binary_sensor", "switch"]),
                 vol.Optional(OPT_CALL, description=opt(OPT_CALL)): _entities(),
                 vol.Required(OPT_CLOCK_24, default=o.get(OPT_CLOCK_24, False)): bool,
@@ -325,3 +377,13 @@ def _parse_rows(value: Any) -> list[int]:
     if not isinstance(rows, list) or any(type(n) is not int or n < 1 or n > 7 for n in rows):
         raise ValueError("Rows must be a JSON list of numbers from 1 to 7")
     return rows
+
+
+def _parse_headers(value: Any) -> list[str]:
+    """Optional per-row headings; empty strings leave that row unlabelled."""
+    if not value:
+        return []
+    headers = json.loads(value) if isinstance(value, str) else value
+    if not isinstance(headers, list) or any(not isinstance(header, str) for header in headers):
+        raise ValueError("Row headings must be a JSON list of strings")
+    return headers

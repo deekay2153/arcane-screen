@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.3.5
+
+- Increased the number of pages per screen from seven to eight.
+
+## 0.1.3.4
+
+- Kept custom row sizes and per-row headings on pages only; main screen buttons use a fixed seven-column layout.
+- Added optional per-row headings for page buttons and page entities. For example, set row sizes to `[7, 2]` and row headers to `["", "Upstairs"]` to label the second row.
+- Fixed row sizes and section headings not being included in screen feed data.
+
+## 0.1.3.3
+
+- Added an Export / import configuration option to copy screen options and pages between configured screens.
+- Export JSON from the source screen, then import it on the destination screen. Import replaces the destination's current options.
+- Import keeps newly added option keys automatically, so option additions do not need a matching transfer-code allowlist update.
+
 ## 0.1.3.2
 
 - Removed practical caps on buttons, chips, and page entities. Rows display up to seven items.
@@ -19,7 +35,7 @@
     }
   }
   ```
-  Each value is passed to Home Assistant under the `variables` field required by `script.turn_on`.
+  Each value is passed to Home Assistant under the `variables` field required by `script.turn_on`. The script can reference keys directly in templates, for example `{{ option }}` or `{{ segments }}`. The same mapping works for script buttons on pages.
 
 - A long press on a light button raises its brightness.
 

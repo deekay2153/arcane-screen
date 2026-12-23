@@ -594,15 +594,12 @@ function renderButtons(list) {
   el('weekCard').classList.toggle('hidden', on || !(CUR && CUR.daily && CUR.daily.length));
   if (!on) return;
   el('btnGrid').classList.toggle('many', list.length > 4);
-  var sizes = CUR.button_rows || [], at = 0, rowIndex = 0, rows = '';
+  var at = 0, rows = '';
   while (at < list.length) {
-    var count = sizes.length ? (sizes[rowIndex] || 7) : 7;
-    count = Math.max(1, Math.min(7, count));
-    rows += '<div class="btnline" style="grid-template-columns:repeat(' + count + ',minmax(0,1fr))">' + list.slice(at, at + count).map(function (b) {
+    rows += '<div class="btnline" style="grid-template-columns:repeat(7,minmax(0,1fr))">' + list.slice(at, at + 7).map(function (b) {
       return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>';
     }).join('') + '</div>';
-    at += count;
-    rowIndex++;
+    at += 7;
   }
   el('btnGrid').innerHTML = rows;
 }
@@ -628,20 +625,21 @@ function renderPage() {
   var box = el('page'), h = '';
   box.querySelector('.pgi').innerHTML = svg(p.icon, 30);
   box.querySelector('.pgt b').textContent = p.name;
-  function rowsHtml(items, sizes, make, title) {
+  function rowsHtml(items, sizes, headers, make, title) {
     if (!items || !items.length) return '';
     var out = '<div class="glass card pgcard"><div class="lab">' + title + '</div>', at = 0, rowIndex = 0;
     while (at < items.length) {
       var count = sizes && sizes.length ? (sizes[rowIndex] || 7) : 7;
       count = Math.max(1, Math.min(7, count));
+      if (headers && headers[rowIndex]) out += '<div class="lab rowlab">' + esc(headers[rowIndex]) + '</div>';
       out += '<div class="pggrid" style="grid-template-columns:repeat(' + count + ',minmax(0,1fr));margin-top:8px">' + items.slice(at, at + count).map(make).join('') + '</div>';
       at += count;
       rowIndex++;
     }
     return out + '</div>';
   }
-  h += rowsHtml(p.buttons, p.button_rows, function (b) { return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '" data-p="' + p.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>'; }, p.header || 'BUTTONS');
-  h += rowsHtml(p.tiles, p.tile_rows, function (c) { return pageTile(c, p.i); }, p.tile_header || 'DEVICES &amp; SENSORS');
+  h += rowsHtml(p.buttons, p.button_rows, p.button_row_headers, function (b) { return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '" data-p="' + p.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>'; }, p.header || 'BUTTONS');
+  h += rowsHtml(p.tiles, p.tile_rows, p.tile_row_headers, function (c) { return pageTile(c, p.i); }, p.tile_header || 'DEVICES &amp; SENSORS');
   el('pgBody').innerHTML = h || '<div class="pgempty">Nothing on this page yet.<br>Add buttons and entities in the integration\'s options, under Pages.</div>';
   el('pgBody').style.cssText = h ? 'display:flex;flex-direction:column;gap:14px' : 'display:flex;flex:1 1 auto';
 }

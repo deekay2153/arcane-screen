@@ -140,7 +140,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .pgh .pgt b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pgh .pgc { font-size: 26px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; }
 .pgcard { padding: 14px 16px; flex: none; }
-.pggrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pggrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
 .pggrid .btn:last-child:nth-child(odd) { grid-column: auto; justify-content: flex-start; }
 .tl { height: 62px; border-radius: 18px; display: flex; align-items: center; gap: 10px; padding: 0 12px; overflow: hidden;
       background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2); }
@@ -157,6 +157,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 
 /* ---------- big buttons (in place of the week card) ---------- */
 .btngrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btnline { display: grid; gap: 8px; }
 .btn { height: 68px; border-radius: 18px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden;
        background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .26); }
 .btn span { overflow: hidden; text-overflow: ellipsis; }
@@ -593,9 +594,14 @@ function renderButtons(list) {
   el('weekCard').classList.toggle('hidden', on || !(CUR && CUR.daily && CUR.daily.length));
   if (!on) return;
   el('btnGrid').classList.toggle('many', list.length > 4);
-  el('btnGrid').innerHTML = list.map(function (b) {
-    return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>';
-  }).join('');
+  var at = 0, rows = '';
+  while (at < list.length) {
+    rows += '<div class="btnline" style="grid-template-columns:repeat(7,minmax(0,1fr))">' + list.slice(at, at + 7).map(function (b) {
+      return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>';
+    }).join('') + '</div>';
+    at += 7;
+  }
+  el('btnGrid').innerHTML = rows;
 }
 // ---------- pages: the row above the chips, and the screen each one opens ----------
 var PAGE = -1, pageTimer = null;
@@ -619,14 +625,21 @@ function renderPage() {
   var box = el('page'), h = '';
   box.querySelector('.pgi').innerHTML = svg(p.icon, 30);
   box.querySelector('.pgt b').textContent = p.name;
-  if (p.buttons && p.buttons.length) {
-    h += '<div class="glass card pgcard"><div class="lab">BUTTONS</div><div class="pggrid">' + p.buttons.map(function (b) {
-      return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '" data-p="' + p.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>';
-    }).join('') + '</div></div>';
+  function rowsHtml(items, sizes, headers, make, title) {
+    if (!items || !items.length) return '';
+    var out = '<div class="glass card pgcard"><div class="lab">' + title + '</div>', at = 0, rowIndex = 0;
+    while (at < items.length) {
+      var count = sizes && sizes.length ? (sizes[rowIndex] || 7) : 7;
+      count = Math.max(1, Math.min(7, count));
+      if (headers && headers[rowIndex]) out += '<div class="lab rowlab">' + esc(headers[rowIndex]) + '</div>';
+      out += '<div class="pggrid" style="grid-template-columns:repeat(' + count + ',minmax(0,1fr));margin-top:8px">' + items.slice(at, at + count).map(make).join('') + '</div>';
+      at += count;
+      rowIndex++;
+    }
+    return out + '</div>';
   }
-  if (p.tiles && p.tiles.length) {
-    h += '<div class="glass card pgcard"><div class="lab">DEVICES &amp; SENSORS</div><div class="pggrid">' + p.tiles.map(function (c) { return pageTile(c, p.i); }).join('') + '</div></div>';
-  }
+  h += rowsHtml(p.buttons, p.button_rows, p.button_row_headers, function (b) { return '<div class="btn' + (b.on ? ' on' : '') + '" data-btn="' + b.i + '" data-p="' + p.i + '">' + svg(b.icon, 26).replace('color:#fff', 'color:currentColor') + '<span>' + esc(b.name) + '</span></div>'; }, p.header || 'BUTTONS');
+  h += rowsHtml(p.tiles, p.tile_rows, p.tile_row_headers, function (c) { return pageTile(c, p.i); }, p.tile_header || 'DEVICES &amp; SENSORS');
   el('pgBody').innerHTML = h || '<div class="pgempty">Nothing on this page yet.<br>Add buttons and entities in the integration\'s options, under Pages.</div>';
   el('pgBody').style.cssText = h ? 'display:flex;flex-direction:column;gap:14px' : 'display:flex;flex:1 1 auto';
 }
@@ -647,10 +660,12 @@ function pageIdle() { clearTimeout(pageTimer); if (PAGE >= 0) pageTimer = setTim
 function send(body) {
   return fetch(ACT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error(r.status); });
 }
+var heldButton = null;
 function btnTap(b) {
   if (b.classList.contains('busy') || !ACT) return;
   b.classList.add('busy'); b.classList.toggle('on');
-  var body = { kind: 'button', i: +b.getAttribute('data-btn') };
+  var body = { kind: 'button', i: +b.getAttribute('data-btn'), hold: heldButton === b };
+  heldButton = null;
   if (b.hasAttribute('data-p')) body.p = +b.getAttribute('data-p');
   send(body).then(function () { b.classList.remove('busy'); })
     .catch(function () { b.classList.remove('busy'); b.classList.toggle('on'); });
@@ -819,7 +834,7 @@ el('root').addEventListener('click', function (e) {
   }
 });
 // Finger down: a highlight straight away; a popout is laid out while the finger is still on the glass.
-var pressed = null, coolTimer = null;
+var pressed = null, coolTimer = null, holdTimer = null;
 el('root').addEventListener('pointerdown', function (e) {
   var hit = e.target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], #exit, .act, [data-wall]');
   if (!hit) return;
@@ -829,13 +844,15 @@ el('root').addEventListener('pointerdown', function (e) {
   fx.classList.add('on');
   var kind = !popOpen() && hit.getAttribute('data-pop');
   clearTimeout(coolTimer);
+  clearTimeout(holdTimer);
+  if (hit.hasAttribute('data-btn')) holdTimer = setTimeout(function () { if (pressed === hit) heldButton = hit; }, 650);
   if (kind && kind !== 'chip') {
     var go = function () { if (go.done) return; go.done = true; if (pressed === hit) warmPop(kind); };
     requestAnimationFrame(function () { setTimeout(go, 0); });
     setTimeout(go, 80);
   }
 });
-function unpress() { el('tapfx').classList.remove('on'); pressed = null; clearTimeout(coolTimer); coolTimer = setTimeout(coolPop, 600); }
+function unpress() { el('tapfx').classList.remove('on'); pressed = null; clearTimeout(holdTimer); clearTimeout(coolTimer); coolTimer = setTimeout(coolPop, 600); }
 document.addEventListener('pointerup', unpress);
 document.addEventListener('pointercancel', unpress);
 
@@ -933,7 +950,6 @@ function connect() {
 }
 tick();
 setInterval(tick, 10000);
-if (Q.get('open')) setTimeout(function(){ openPage(+Q.get('open')); if (Q.get('tile')) { popChip=+Q.get('tile'); popPage=+Q.get('open'); openPop('chip'); } }, 1500);
 if (FEED) {
   connect();
   // EventSource gives up for good on a refused answer (Home Assistant restarting): try again.

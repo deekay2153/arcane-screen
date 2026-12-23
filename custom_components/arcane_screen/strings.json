@@ -42,15 +42,31 @@
         "title": "Arcane Screen options",
         "menu_options": {
           "main": "Main screen (weather, calendars, chips, buttons, …)",
-          "pages": "Pages (the row of buttons above the chips)"
+          "pages": "Pages (the row of buttons above the chips)",
+          "copy_config": "Export / import configuration"
         }
       },
       "pages": {
         "title": "Pages",
-        "description": "Each page is a button in a row above the chips. Tapping it opens a clean screen with its own buttons and entities. Pick a page to change, or add a new one (up to 7).",
+        "description": "Each page is a button in a row above the chips. Tapping it opens a clean screen with its own buttons and entities. Pick a page to change, or add a new one (up to 8).",
         "data": {
           "page": "Page"
         }
+      },
+      "copy_config": {
+        "title": "Export or import screen config",
+        "description": "Export copies this screen's options as JSON. Import replaces this screen's options with the JSON from another screen.",
+        "data": {"operation": "Choose export or import"}
+      },
+      "export_config": {
+        "title": "Export screen config",
+        "description": "Copy all JSON from the field below. On the other screen, open Export / import configuration and choose Import.",
+        "data": {"config_json": "Configuration JSON"}
+      },
+      "import_config": {
+        "title": "Import screen config",
+        "description": "Paste the JSON exported from the source screen. This replaces the current screen's options, including its pages.",
+        "data": {"config_json": "Configuration JSON"}
       },
       "page": {
         "title": "Page: {page}",
@@ -62,8 +78,10 @@
           "tiles": "Entities and sensors (unlimited, up to 7 per row)",
           "header": "Optional buttons header",
           "button_rows": "Button row sizes (JSON, e.g. [5,7])",
+          "button_row_headers": "Button row headers (JSON, e.g. [\"\",\"Upstairs\"])",
           "tile_header": "Optional entities header",
           "tile_rows": "Entity row sizes (JSON, e.g. [5,7])",
+          "tile_row_headers": "Entity row headers (JSON, e.g. [\"\",\"Upstairs\"])",
           "position": "Position in the row",
           "delete": "Delete this page"
         }
@@ -77,8 +95,6 @@
           "chips": "Chips along the bottom (unlimited)",
           "buttons": "Big buttons (unlimited, up to 7 per row; replace the week forecast)",
           "script_data": "Script data (JSON object keyed by script entity ID)",
-          "button_rows": "Button row sizes (JSON, e.g. [5,7])",
-          "tile_rows": "Chip row sizes (JSON, e.g. [5,7])",
           "buttons_when": "Show the big buttons only while this is on (optional)",
           "call_entity": "Intercom call entity (optional): the dashboard steps aside while it isn't idle",
           "clock_24h": "24-hour clock",
@@ -93,13 +109,17 @@
     "error": {
       "too_many_chips": "Too many chips.",
       "too_many_buttons": "Too many buttons.",
-      "too_many_pages": "There are already 7 pages: change or delete one.",
+      "too_many_pages": "There are already 8 pages: change or delete one.",
       "too_many_page_buttons": "Too many page buttons.",
       "too_many_tiles": "Too many entities.",
-      "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7, and script data as a JSON object."
+      "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7, row headers as a JSON list of strings, and script data as a JSON object.",
+      "invalid_import": "That configuration JSON is invalid or contains unsupported options. Export it again from another Arcane Screen entry."
     }
   },
   "selector": {
+    "config_transfer": {
+      "options": {"export": "Export", "import": "Import"}
+    },
     "page_icon": {
       "options": {
         "grid": "Grid",

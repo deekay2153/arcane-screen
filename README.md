@@ -58,7 +58,7 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Hourly weather | Optional. Some providers (for example the Australian BOM integration) keep the hourly forecast on a separate weather entity: pick it here, or the hourly row stays empty. |
 | Calendars | One or more calendars for "Up next" (next 7 days). |
 | Chips | Any number of entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
-| Big buttons | Any number of entities from any domain, shown in place of the week forecast. Up to 7 buttons fit on each row. |
+| Big buttons | Any number of entities from any domain, shown in place of the week forecast. Main screen buttons use a fixed seven-column layout. |
 | Show big buttons only while… | Optional on/off entity, for example a "babysitter mode" helper, so the buttons only appear when you want them. |
 | Intercom call entity | Optional. While its state isn't idle/off, the dashboard steps aside, and it comes back 5 seconds after the call ends. For Hikvision, use a call-state sensor from a Hikvision intercom integration. |
 | 24-hour clock | |
@@ -69,23 +69,25 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 
 The options open on a small menu: **Main screen** holds everything above, **Pages** holds the extra screens below.
 
+To copy settings between screens, open **Export / import configuration** in the source screen's options, choose **Export**, and copy the JSON from the field. On the destination screen, open the same option, choose **Import**, paste the JSON, and submit. This replaces the destination screen's options, including its pages; it does not copy the screen address or connection credentials. Export includes all options currently saved for that screen, and import preserves new option keys automatically, so adding an option does not require a separate transfer-code update.
+
 ### Pages
 
-Up to 7 pages, shown as a row of buttons just above the chips. Tapping one opens a clean screen of its own (back arrow top left; it also goes back to the dashboard by itself after 90 seconds without a tap). For each page you choose:
+Up to 8 pages, shown as a row of buttons just above the chips. Tapping one opens a clean screen of its own (back arrow top left; it also goes back to the dashboard by itself after 90 seconds without a tap). For each page you choose:
 
 | Option | What it does |
 |---|---|
 | Name / icon | What the button in the row shows. |
 | Big buttons | Any number of entities from any domain. A tap toggles, runs, or opens/closes them where supported. Hold a light button to raise brightness. |
 | Entities and sensors | Any number of entities, shown as tiles with their value or state. A tap opens the same card as a chip (with on/off, open/close, run where allowed). |
-| Headers and row sizes | Set optional section headers. Enter row sizes as JSON, for example `[5, 7]` for five tiles on the first row and seven on the second. Rows default to seven when the list runs out. |
+| Headers and row sizes | Page-only controls. Enter row sizes as JSON, for example `[5, 7]` for five tiles on the first row and seven on the second. Use row-header JSON such as `["", "Upstairs"]` to label the second row. Rows default to seven when the size list runs out. |
 | Position / delete | Move the page along the row, or remove it. |
 
 The same rules as the chips apply: locks and alarms stay view-only, and gates, garage doors and doors only get Open/Close if that option is on.
 
 ### Button rows and script data
 
-On the Main screen options, choose buttons from any domain. The **Button row sizes** field accepts a JSON array with a number from 1 to 7 per row. For example, `[5, 7]` lays out five buttons on row one and seven on row two; additional buttons continue on rows of seven. The **Script data** field accepts a JSON object keyed by script entity ID. Each value is passed as variables when that script button is tapped:
+On the Main screen options, choose buttons from any domain. The **Script data** field accepts a JSON object keyed by script entity ID. Each value is passed as variables when that script button is tapped. The JSON you enter is the variable map itself; Arcane Screen wraps it in Home Assistant's `variables` field automatically.
 
 ```json
 {
@@ -100,7 +102,25 @@ On the Main screen options, choose buttons from any domain. The **Button row siz
 }
 ```
 
-On a page, **Button row sizes** and **Entity row sizes** use the same `[5, 7]` format. Optional **Buttons header** and **Entities header** fields set the headings for those sections. Leave a row-size field empty to use seven items per row.
+For example, if `script.roborock_pro_clean` is one of your buttons and its sequence uses `{{ option }}` and `{{ segments }}`, enter:
+
+```json
+{
+  "script.roborock_pro_clean": {
+    "option": "off",
+    "segments": [21, 16, 20, 18, 17, 22, 19]
+  }
+}
+```
+
+When tapped, Home Assistant receives a `script.turn_on` call with `variables: {"option": "off", "segments": [21, 16, 20, 18, 17, 22, 19]}`. The script can then use `{{ option }}` and `{{ segments }}` in its templates. Each script button can have a different object under its own entity ID; script buttons on pages use the same **Script data** mapping.
+
+On a page, **Button row sizes** and **Entity row sizes** use the same `[5, 7]` format. Optional **Buttons header** and **Entities header** fields set the headings for those sections. To add headings between rows, use **Button row headers** or **Entity row headers** with one string per row, such as `["", "Upstairs"]` to leave row one unlabelled and put “Upstairs” above row two. For example:
+
+- **Button row sizes:** `[7, 2]`
+- **Button row headers:** `["", "Upstairs"]`
+
+This puts seven buttons on row one and labels the two buttons on row two “Upstairs”. Leave a row-size field empty to use seven items per row.
 
 Locks and alarm panels are always view-only: a tap shows their state but can't unlock or disarm. Gates, garage doors and doors are view-only unless you turn on the option above.
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
@@ -135,7 +136,8 @@ async def test_script_button_passes_variables(hass: HomeAssistant, no_screen) ->
 async def test_pages(hass: HomeAssistant, hass_client_no_auth, no_screen) -> None:
     entry = await _setup(
         hass,
-        {"pages": [{"name": "Living room", "icon": "home", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power", "lock.front"]},
+        {"pages": [{"name": "Living room", "icon": "home", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power", "lock.front"],
+                    "button_rows": [1], "button_row_headers": ["", "Upstairs"]},
                    {"name": "Empty", "icon": "nope", "buttons": [], "tiles": []}]},
     )
     mgr = hass.data[DOMAIN][entry.entry_id]
@@ -143,6 +145,8 @@ async def test_pages(hass: HomeAssistant, hass_client_no_auth, no_screen) -> Non
     assert [p["name"] for p in pages] == ["Living room", "Empty"]
     assert pages[1]["icon"] == "grid"                       # unknown icons fall back
     assert pages[0]["buttons"][0]["name"] == "Lounge lamp" and pages[0]["tiles"][0]["text"] == "2.4 kW"
+    assert pages[0]["button_rows"] == [1]
+    assert pages[0]["button_row_headers"] == ["", "Upstairs"]
     client = await hass_client_no_auth()
     url = f"/api/arcane_screen/act/{KEY}/{entry.entry_id}"
     assert (await client.post(url, json={"kind": "button", "i": 0, "p": 0})).status == 200
@@ -161,12 +165,41 @@ async def test_options_pages(hass: HomeAssistant, no_screen) -> None:
     r = await hass.config_entries.options.async_configure(r["flow_id"], {"page": "new"})
     assert r["step_id"] == "page"
     r = await hass.config_entries.options.async_configure(
-        r["flow_id"], {"name": "Garden", "icon": "leaf", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power"]}
+        r["flow_id"], {"name": "Garden", "icon": "leaf", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power"],
+                       "button_rows": "[1]", "button_row_headers": "[\"\",\"Upstairs\"]"}
     )
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options["chips"] == ["sensor.power"]       # the main screen's options are kept
     assert entry.options["pages"][0]["name"] == "Garden"
+    assert entry.options["pages"][0]["button_rows"] == [1]
+    assert entry.options["pages"][0]["button_row_headers"] == ["", "Upstairs"]
+
+
+async def test_import_screen_options(hass: HomeAssistant, no_screen) -> None:
+    entry = await _setup(hass, {"buttons": ["input_boolean.lamp"]})
+    imported = {
+        "buttons": ["script.roborock_pro_clean"],
+        "script_data": {"script.roborock_pro_clean": {"option": "off", "segments": [21, 16, 20]}},
+        "future_ui_option": {"mode": "compact"},
+        "button_rows": [3],  # legacy main-screen setting is discarded on import
+        "pages": [{"name": "Upstairs", "icon": "home", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power"],
+                   "button_rows": [1], "button_row_headers": ["", "Bedroom"]}],
+    }
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "copy_config"})
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"operation": "import"})
+    assert r["step_id"] == "import_config"
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"config_json": json.dumps(imported)}
+    )
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["script_data"]["script.roborock_pro_clean"]["segments"] == [21, 16, 20]
+    assert entry.options["pages"][0]["name"] == "Upstairs"
+    assert entry.options["pages"][0]["button_row_headers"] == ["", "Bedroom"]
+    assert entry.options["future_ui_option"] == {"mode": "compact"}
+    assert "button_rows" not in entry.options
 
 
 async def test_static_page(hass: HomeAssistant, hass_client_no_auth, no_screen) -> None:
