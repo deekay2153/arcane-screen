@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3.9
+
+- Fixed a Main screen flash when switching directly between pages.
+
 ## 0.1.3.8
 
 - Added previous / next controls and horizontal swipe navigation between pages.

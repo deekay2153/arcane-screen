@@ -643,12 +643,14 @@ function renderPage() {
 }
 function openPage(n) {
   var box = el('page');
+  var pageAlreadyOpen = PAGE >= 0 && !box.classList.contains('hidden');
   PAGE = n;
   renderPage();
   if (PAGE < 0) return;
   box.classList.remove('hidden');
   glassify();
-  if (box.animate) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  if (pageAlreadyOpen && box.getAnimations) box.getAnimations().forEach(function (animation) { animation.cancel(); });
+  if (!pageAlreadyOpen && box.animate) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
   pageIdle();
 }
 function movePage(delta) {
