@@ -133,6 +133,7 @@ Locks and alarm panels are always view-only: a tap shows their state but can't u
 - `arcane_screen.show` / `arcane_screen.dismiss` (optionally for some minutes).
 - `arcane_screen.restart_pipup`: restarts PiPup and shows the dashboard again.
 - `arcane_screen.open_pipup_notification_settings`: opens PiPup's Android notification settings on the screen using ADB, where you can set its notification category to Silent or turn off its sound.
+- `arcane_screen.open_system_settings`: opens the Android Settings home screen on the selected screen using ADB.
 - `arcane_screen.install_pipup`: installs the PiPup version this release was tested with.
 
 Leave `screen` empty to act on every screen.

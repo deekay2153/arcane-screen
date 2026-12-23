@@ -212,10 +212,20 @@ class Screen:
             f"--es android.provider.extra.APP_PACKAGE {PIPUP_PACKAGE}"
         )
 
+    async def open_system_settings(self) -> None:
+        """Open the Android Settings home screen on the device."""
+        await self.adb("am start -a android.settings.SETTINGS")
+
     async def set_pipup_notifications(self, enabled: bool) -> None:
-        """Enable or block PiPup's Android notifications through AppOps."""
+        """Enable or block all PiPup Android notifications through AppOps and confirm the stored mode."""
         mode = "allow" if enabled else "ignore"
-        await self.adb(f"cmd appops set {PIPUP_PACKAGE} POST_NOTIFICATION {mode}")
+        _, state = await self.adb(
+            f"cmd appops set {PIPUP_PACKAGE} POST_NOTIFICATION {mode}",
+            f"cmd appops get {PIPUP_PACKAGE} POST_NOTIFICATION",
+        )
+        is_ignored = "POST_NOTIFICATION: ignore" in state
+        if is_ignored == enabled:
+            raise ScreenError(f"Android didn't apply PiPup's notification setting: {state or 'no status returned'}")
 
     async def pipup_installed_version(self) -> str | None:
         (out,) = await self.adb(f"dumpsys package {PIPUP_PACKAGE} | grep versionName")

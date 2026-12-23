@@ -62,6 +62,12 @@ open_pipup_notification_settings:
       selector:
         config_entry:
           integration: arcane_screen
+open_system_settings:
+  fields:
+    screen:
+      selector:
+        config_entry:
+          integration: arcane_screen
 install_pipup:
   fields:
     screen:

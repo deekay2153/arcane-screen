@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4.5
+
+- Added `arcane_screen.open_system_settings` to open the Android Settings home screen on a selected device over ADB.
+
+## 0.1.4.4
+
+- Apply PiPup's global Android notification AppOp and read it back to confirm Android accepted the configured on / off state.
+
 ## 0.1.4.3
 
 - Increased ADB command and file-transfer timeouts from 30 to 45 seconds for slower screens during PiPup installation.
