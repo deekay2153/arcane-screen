@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b3 (pre-release)
+
+- Removed the obsolete PiPup notification toggle from the Main screen options form. Android notification settings remain available through the dedicated settings service.
+
 ## 0.1.5.20b2 (pre-release)
 
 - Use the official PiPup v1.3.0-beta.1 APK, which includes upstream microphone support, instead of building a patched APK.
