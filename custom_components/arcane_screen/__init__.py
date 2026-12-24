@@ -134,6 +134,13 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             except ScreenError as err:
                 raise HomeAssistantError(str(err)) from err
 
+    async def open_pipup_app_settings(call: ServiceCall) -> None:
+        for m in targets(call):
+            try:
+                await m.screen.open_pipup_app_settings()
+            except ScreenError as err:
+                raise HomeAssistantError(str(err)) from err
+
     async def open_system_settings(call: ServiceCall) -> None:
         for m in targets(call):
             try:
@@ -160,6 +167,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.services.async_register(
         DOMAIN, "open_pipup_notification_settings", open_pipup_notification_settings, schema=TARGET_SCHEMA
     )
+    hass.services.async_register(DOMAIN, "open_pipup_app_settings", open_pipup_app_settings, schema=TARGET_SCHEMA)
     hass.services.async_register(DOMAIN, "open_system_settings", open_system_settings, schema=TARGET_SCHEMA)
     hass.services.async_register(DOMAIN, "install_pipup", install, schema=TARGET_SCHEMA)
     return True

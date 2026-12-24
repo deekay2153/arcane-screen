@@ -82,6 +82,20 @@ class Screen:
             return None
 
     async def show(self, url: str, width: int, height: int, *, sound: str | None = None) -> bool:
+        try:
+            home = await get_async_client(self.hass).post(
+                f"{self._base}/home", params={"url": url, "width": width, "height": height}, timeout=10
+            )
+            if home.status_code >= 300:
+                _LOGGER.warning(
+                    "PiPup on %s couldn't save the Arcane dashboard launcher target (HTTP %s)",
+                    self.host,
+                    home.status_code,
+                )
+                return False
+        except httpx.HTTPError as err:
+            _LOGGER.debug("save PiPup launcher target on %s failed: %s", self.host, err)
+            return False
         body = {
             "id": POPUP_ID,
             "duration": 0,
@@ -266,6 +280,13 @@ class Screen:
         await self.adb(
             "am start -S -a android.settings.APP_NOTIFICATION_SETTINGS "
             f"--es android.provider.extra.APP_PACKAGE {PIPUP_PACKAGE}"
+        )
+
+    async def open_pipup_app_settings(self) -> None:
+        """Open PiPup's status and permission screen instead of the saved Arcane dashboard."""
+        await self.adb(
+            f"am start -n {PIPUP_PACKAGE}/.MainActivity "
+            "-a nl.rogro82.pipup.action.OPEN_SETTINGS"
         )
 
     async def open_system_settings(self) -> None:

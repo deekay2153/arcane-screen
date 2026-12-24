@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b27 (pre-release)
+
+- Tapping the PiPup launcher icon now returns to the saved Arcane dashboard. Added `arcane_screen.open_pipup_app_settings` to open PiPup's own status and permission screen when needed. This release requires PiPup `1.3.0-arcane2`.
+
 ## 0.1.5.20b26 (pre-release)
 
 - Include a patched PiPup 1.3.0 test APK with a sound-only endpoint so incoming-call chimes can repeat without reopening the call popup. The integration installs it automatically; Android may uninstall the prior PiPup app once because the test APK uses a different signing key, which resets PiPup's local settings.

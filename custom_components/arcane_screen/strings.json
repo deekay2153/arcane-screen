@@ -328,6 +328,16 @@
         }
       }
     },
+    "open_pipup_app_settings": {
+      "name": "Open PiPup status and settings",
+      "description": "Opens PiPup's own status and permission screen on the selected screen. Tapping the PiPup app icon opens the Arcane dashboard.",
+      "fields": {
+        "screen": {
+          "name": "Screen",
+          "description": "Leave empty for every screen."
+        }
+      }
+    },
     "install_pipup": {
       "name": "Install or update PiPup",
       "description": "Installs the PiPup version this integration was tested with.",
