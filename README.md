@@ -101,7 +101,9 @@ Tap the microphone button, select one or more other configured screens, choose h
 
 Arcane Screen uses the official PiPup v1.3.0-beta.1 APK, which declares microphone permission and restricts WebView microphone access to the configured HTTPS origin. During install/update, Arcane Screen grants microphone access and its Android audio/overlay permissions over ADB; on Android 13 and newer it also grants notification permission. PiPup notification channels remain controlled in Android Settings. The integration release republishes the pinned official `PiPup.apk` with a SHA-256 checksum. When Arcane Screen replaces an app signed with a different certificate, Android requires an uninstall and reinstall, which resets PiPup's local app data.
 
-Each screen device includes a **PiPup diagnostics** sensor. Its state reports whether the installed APK and required permissions are OK; attributes show the installed/expected versions and microphone, overlay, and Android notification permission states. It refreshes every five minutes.
+Each screen device includes a **PiPup diagnostics** sensor. Its state reports whether the installed APK and required permissions are OK; attributes show the installed/expected versions and microphone, audio-routing, overlay, and Android notification permission states. It refreshes every five minutes.
+
+Each screen device also has an **Apply PiPup permissions** button under diagnostic controls. Press it to reapply the Android permissions over ADB without restarting PiPup or Home Assistant. It can only grant permissions declared by the installed APK.
 
 ### Screen calls
 

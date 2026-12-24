@@ -23,7 +23,7 @@ from .feed import (
 from .manager import ScreenManager
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 SCREEN = vol.Optional("screen")

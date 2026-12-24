@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.20b6"
+VERSION = "0.1.5.20b7"
 
 # The official PiPup release we install and test against. Downloaded from the Arcane Screen GitHub release at setup time.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".

@@ -226,6 +226,11 @@
     }
   },
   "entity": {
+    "button": {
+      "apply_pipup_permissions": {
+        "name": "Apply PiPup permissions"
+      }
+    },
     "sensor": {
       "status": {
         "name": "Dashboard",

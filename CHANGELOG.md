@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b7 (pre-release)
+
+- Added a per-screen **Apply PiPup permissions** button to reapply Android microphone, notification, and overlay permissions over ADB without restarting PiPup.
+- PiPup diagnostics now include the audio-routing permission needed by some Android WebViews to capture microphone audio.
+
 ## 0.1.5.20b6 (pre-release)
 
 - Added a per-screen PiPup diagnostics sensor showing the installed and expected APK versions plus microphone, overlay, and notification permission status.

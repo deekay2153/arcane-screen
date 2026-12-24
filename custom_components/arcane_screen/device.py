@@ -262,10 +262,13 @@ class Screen:
             "not_required" if sdk is not None and sdk < 33 else runtime_permission("android.permission.POST_NOTIFICATIONS")
         )
         microphone_permission = runtime_permission("android.permission.RECORD_AUDIO")
+        audio_routing_permission = runtime_permission("android.permission.MODIFY_AUDIO_SETTINGS")
+        if audio_routing_permission is None:
+            audio_routing_permission = False
         microphone_ok = microphone_permission is True and microphone_mode in {"allow", "foreground"}
         overlay_ok = overlay_mode in {"allow", "foreground"}
         version = version_match.group(1) if version_match else None
-        checks = [version == PIPUP_VERSION if version else None, microphone_ok, overlay_ok]
+        checks = [version == PIPUP_VERSION if version else None, microphone_ok, overlay_ok, audio_routing_permission]
         if notification_permission != "not_required":
             checks.append(notification_permission)
         state = "unavailable" if version is None else "ok" if all(check is True for check in checks) else "attention"
@@ -279,6 +282,7 @@ class Screen:
             "microphone_permission": microphone_permission,
             "microphone_appop": microphone_mode,
             "microphone_access": microphone_ok,
+            "audio_routing_permission": audio_routing_permission,
             "overlay_appop": overlay_mode,
             "overlay_access": overlay_ok,
             "notification_permission": notification_permission,
