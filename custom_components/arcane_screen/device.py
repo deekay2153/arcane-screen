@@ -81,7 +81,7 @@ class Screen:
         except (httpx.HTTPError, ValueError):
             return None
 
-    async def show(self, url: str, width: int, height: int) -> bool:
+    async def show(self, url: str, width: int, height: int, *, sound: str | None = None) -> bool:
         body = {
             "id": POPUP_ID,
             "duration": 0,
@@ -92,11 +92,27 @@ class Screen:
             "backgroundColor": "#FF080C24",
             "media": {"web": {"uri": url, "width": width, "height": height}},
         }
+        if sound:
+            body["sound"] = sound
         try:
             r = await get_async_client(self.hass).post(f"{self._base}/notify", json=body, timeout=15)
             return r.status_code < 300
         except httpx.HTTPError as err:
             _LOGGER.debug("show on %s failed: %s", self.host, err)
+            return False
+
+    async def wake(self) -> bool:
+        """Turn the screen on through PiPup before showing an incoming call."""
+        try:
+            response = await get_async_client(self.hass).post(
+                f"{self._base}/power", params={"state": "on"}, timeout=10
+            )
+            if response.status_code >= 300:
+                return False
+            data = response.json()
+            return bool(data.get("ok", True) and data.get("reached", True)) if isinstance(data, dict) else True
+        except (httpx.HTTPError, ValueError) as err:
+            _LOGGER.debug("wake on %s failed: %s", self.host, err)
             return False
 
     async def play_sound(self, url: str, sender: str) -> bool:

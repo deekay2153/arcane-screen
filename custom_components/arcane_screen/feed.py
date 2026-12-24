@@ -385,7 +385,7 @@ class CallStartView(HomeAssistantView):
         )
         width = int(callee.opts.get("width", 1024))
         height = int(callee.opts.get("height", 600))
-        if not await callee.screen.show(call_url, width, height):
+        if not await callee.screen.wake() or not await callee.screen.show(call_url, width, height, sound="default"):
             _finish_call(request.app[KEY_HASS], session, "ended")
             _call_sessions(request.app[KEY_HASS]).pop(call_id, None)
             return web.json_response({"error": "unreachable"}, status=502)

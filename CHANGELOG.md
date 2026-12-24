@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b11 (pre-release)
+
+- Added **Send again** after a broadcast so the same recorded clip can be replayed without recording again.
+- Incoming calls now wake the target screen through PiPup and play its built-in chime when the call page opens.
+
 ## 0.1.5.20b10 (pre-release)
 
 - Refresh PiPup diagnostics immediately when the sensor is added, and expose its last-check timestamp.

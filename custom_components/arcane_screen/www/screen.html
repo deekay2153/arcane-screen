@@ -847,6 +847,7 @@ function openBroadcast() {
   el('broadcastRecord').disabled = false;
   el('broadcastStop').disabled = true;
   el('broadcastSend').disabled = true;
+  el('broadcastSend').textContent = 'Send';
   el('broadcast').classList.remove('hidden');
   glassify();
 }
@@ -865,6 +866,7 @@ function stopBroadcastRecording() {
 }
 function startBroadcastRecording() {
   if (!selectedBroadcastTargets().length) { el('broadcastStatus').textContent = 'Select at least one screen first.'; return; }
+  el('broadcastSend').textContent = 'Send';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
     el('broadcastStatus').textContent = 'Microphone recording is unavailable here. The page needs HTTPS and a WebView/browser that grants microphone access.';
     return;
@@ -910,8 +912,10 @@ function sendBroadcastClip() {
     .then(function (response) { if (!response.ok) throw new Error(response.status); return response.json(); })
     .then(function (result) {
       el('broadcastStatus').textContent = result.delivered ? 'Voice message played ' + result.repeats + ' time(s) on ' + result.delivered + ' of ' + result.total + ' screen(s).' : 'The selected screens did not answer.';
+      el('broadcastSend').textContent = 'Send again';
+      el('broadcastSend').disabled = false;
     })
-    .catch(function () { el('broadcastStatus').textContent = 'Could not send the voice message. Check the Home Assistant connection and try again.'; el('broadcastSend').disabled = false; });
+    .catch(function () { el('broadcastStatus').textContent = 'Could not send the voice message. Check the Home Assistant connection and try again.'; el('broadcastSend').textContent = 'Send again'; el('broadcastSend').disabled = false; });
 }
 var liveCall = null;
 var callAudioContext = null;
