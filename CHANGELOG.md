@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b5 (pre-release)
+
+- Reapply PiPup overlay and microphone permissions during integration setup, including when the correct APK is already installed.
+
 ## 0.1.5.20b4 (pre-release)
 
 - Replaced the broadcast repeat dropdown with five visible tap choices for better compatibility with Android WebView.

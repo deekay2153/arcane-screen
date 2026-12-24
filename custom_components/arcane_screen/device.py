@@ -248,6 +248,28 @@ class Screen:
         if "result=1" not in result:
             raise ScreenError(f"PiPup didn't accept the microphone origin over ADB ({result[:160]})")
 
+    async def ensure_pipup_permissions(self) -> None:
+        """Restore the permissions PiPup needs to draw its dashboard and capture voice."""
+        (sdk_text,) = await self.adb("getprop ro.build.version.sdk")
+        permission_commands = [
+            f"pm grant {PIPUP_PACKAGE} android.permission.RECORD_AUDIO",
+            f"cmd appops set {PIPUP_PACKAGE} RECORD_AUDIO allow",
+        ]
+        grant_indices = [0]
+        if sdk_text.strip().isdigit() and int(sdk_text.strip()) >= 33:
+            grant_indices.append(len(permission_commands))
+            permission_commands.append(f"pm grant {PIPUP_PACKAGE} android.permission.POST_NOTIFICATIONS")
+        results = await self.adb(
+            *permission_commands,
+            f"appops set {PIPUP_PACKAGE} SYSTEM_ALERT_WINDOW allow",
+            f"appops get {PIPUP_PACKAGE} SYSTEM_ALERT_WINDOW",
+        )
+        grant_results = [results[index] for index in grant_indices]
+        if any("not requested" in result.lower() or "exception" in result.lower() for result in grant_results):
+            raise ScreenError("PiPup didn't accept one of the required Android permissions")
+        if "system_alert_window: allow" not in results[-1].lower():
+            raise ScreenError(f"Android didn't enable PiPup's overlay permission ({results[-1][:160]})")
+
     async def install_pipup(self, microphone_origin: str | None = None) -> str:
         """Download the pinned official PiPup release, verify it, grant permissions and start it.
 
@@ -306,23 +328,8 @@ class Screen:
             if "Success" not in res:
                 raise ScreenError(f"Android didn't install PiPup: {res.strip()[:200]}")
 
-        sdk_text, = await self.adb("getprop ro.build.version.sdk")
-        permission_commands = [
-            f"pm grant {PIPUP_PACKAGE} android.permission.RECORD_AUDIO",
-            f"cmd appops set {PIPUP_PACKAGE} RECORD_AUDIO allow",
-        ]
-        grant_indices = [0]
-        if sdk_text.strip().isdigit() and int(sdk_text.strip()) >= 33:
-            grant_indices.append(len(permission_commands))
-            permission_commands.append(f"pm grant {PIPUP_PACKAGE} android.permission.POST_NOTIFICATIONS")
-        adb_results = await self.adb(
-            *permission_commands,
-            f"appops set {PIPUP_PACKAGE} SYSTEM_ALERT_WINDOW allow",
-            *RESTART_CMDS,
-        )
-        grant_results = [adb_results[index] for index in grant_indices]
-        if any("not requested" in result.lower() or "exception" in result.lower() for result in grant_results):
-            raise ScreenError("Arcane PiPup didn't accept one of the required Android permissions")
+        await self.ensure_pipup_permissions()
+        await self.adb(*RESTART_CMDS)
         for _ in range(20):
             if await self.pipup_state() is not None:
                 break

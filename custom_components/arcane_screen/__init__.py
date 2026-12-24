@@ -170,6 +170,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         if await mgr.screen.pipup_installed_version() != PIPUP_VERSION:
             await mgr.screen.install_pipup(mgr.microphone_origin)
+        else:
+            await mgr.screen.ensure_pipup_permissions()
     except ScreenError as err:
         raise ConfigEntryNotReady(f"Couldn't install Arcane PiPup: {err}") from err
     hass.data[DOMAIN][entry.entry_id] = mgr
