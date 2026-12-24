@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.20b1"
+VERSION = "0.1.5.20b2"
 
-# The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
+# The official PiPup release we install and test against. Downloaded from the Arcane Screen GitHub release at setup time.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
 PIPUP_PACKAGE = "nl.rogro82.pipup"
-PIPUP_VERSION = "1.2.0-arcane1"
+PIPUP_VERSION = "1.3.0-beta.1"
 PIPUP_APK_URL = f"https://github.com/pergolafabio/arcane-screen/releases/download/{VERSION}/PiPup.apk"
 PIPUP_APK_SHA256_URL = f"{PIPUP_APK_URL}.sha256"
 PIPUP_PORT = 7979

@@ -63,7 +63,6 @@ from .const import (
     PLATFORM_ANDROID,
     PLATFORM_HIKVISION,
 )
-from .device import Screen, ScreenError
 
 
 def _default_url(hass) -> str:
@@ -107,6 +106,8 @@ class ArcaneScreenFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_hikvision(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            from .device import Screen, ScreenError
+
             screen = Screen(self.hass, self.data[CONF_HOST], self.data[CONF_ADB_PORT], user_input[CONF_HIK_USER], user_input[CONF_HIK_PASSWORD])
             Screen._refused.pop(self.data[CONF_HOST], None)    # a person typing a login again: one fresh attempt
             try:
@@ -130,6 +131,8 @@ class ArcaneScreenFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_install(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self._task is None:
+            from .device import Screen
+
             screen = Screen(
                 self.hass, self.data[CONF_HOST], self.data[CONF_ADB_PORT], self.data.get(CONF_HIK_USER), self.data.get(CONF_HIK_PASSWORD)
             )

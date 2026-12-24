@@ -99,7 +99,7 @@ First, open Arcane Screen options → **Main screen** and enter **HTTPS Home Ass
 
 Tap the microphone button, select one or more other configured screens, choose how many times the clip should play, then press **Record voice**, **Stop**, and **Send**. Repeat choices from 1 to 5 are saved on that screen; the next broadcast starts with the last value you chose. Each selected screen waits for one playback to finish before the next repeat. The clip is limited to 60 seconds and 8 MB, held temporarily by Home Assistant, and served only to devices on the local network through a random, short-lived URL.
 
-Arcane PiPup declares microphone, audio-routing, and Android notification permissions. During install/update, Arcane Screen grants microphone access and its Android audio/overlay permissions over ADB; on Android 13 and newer it also grants notification permission. It restricts WebView microphone access to the configured HTTPS origin. PiPup notification channels remain controlled in Android Settings. The integration's GitHub release includes the custom `PiPup.apk` and SHA-256 checksum; the release workflow builds it from the pinned PiPup v1.2.0 source. When Arcane Screen replaces an app signed with a different certificate, Android requires an uninstall and reinstall, which resets PiPup's local app data.
+Arcane Screen uses the official PiPup v1.3.0-beta.1 APK, which declares microphone permission and restricts WebView microphone access to the configured HTTPS origin. During install/update, Arcane Screen grants microphone access and its Android audio/overlay permissions over ADB; on Android 13 and newer it also grants notification permission. PiPup notification channels remain controlled in Android Settings. The integration release republishes the pinned official `PiPup.apk` with a SHA-256 checksum. When Arcane Screen replaces an app signed with a different certificate, Android requires an uninstall and reinstall, which resets PiPup's local app data.
 
 ### Screen calls
 
@@ -229,7 +229,7 @@ To remove it:
 
 ## Credits
 
-- [PiPup](https://github.com/mhoogenbosch/PiPup) by Martijn Hoogenbosch and contributors (MIT), a fork of the original PiPup by Rob Groenendijk. Arcane Screen builds a small custom PiPup APK from pinned upstream source to support secure microphone capture for voice broadcasts; its source patch is in `tools/pipup-mic.patch` and the APK is attached to each Arcane Screen release.
+- [PiPup](https://github.com/mhoogenbosch/PiPup) by Martijn Hoogenbosch and contributors (MIT), a fork of the original PiPup by Rob Groenendijk. Arcane Screen uses the official [PiPup v1.3.0-beta.1 release](https://github.com/mhoogenbosch/PiPup/releases/tag/v1.3.0-beta.1), which includes secure microphone capture for voice broadcasts; the APK is attached to each Arcane Screen release with a checksum.
 - Wallpapers are original artwork made for this project.
 - Uses [adb-shell](https://github.com/JeffLIrion/adb_shell).
 

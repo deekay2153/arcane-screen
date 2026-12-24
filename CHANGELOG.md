@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b2 (pre-release)
+
+- Use the official PiPup v1.3.0-beta.1 APK, which includes upstream microphone support, instead of building a patched APK.
+- Defer loading the screen device module until the config flow needs it.
+
 ## 0.1.5.20b1 (pre-release)
 
 - Added live screen-to-screen calls. The Main screen has a Call button; the other screen gets an Answer/Decline popup, and declining plays a short signal on the caller screen.

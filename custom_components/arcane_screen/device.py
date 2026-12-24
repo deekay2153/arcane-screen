@@ -14,6 +14,7 @@ import hashlib
 import logging
 import os
 import re
+import shlex
 import tempfile
 from typing import Any
 
@@ -240,34 +241,15 @@ class Screen:
 
     async def configure_pipup_microphone(self, origin: str) -> None:
         """Allow microphone capture only from this configured HTTPS Home Assistant origin."""
-        def save() -> str:
-            fd, path = tempfile.mkstemp(prefix="arcane-mic-")
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(origin)
-            return path
-
-        local = await self.hass.async_add_executor_job(save)
-        remote_dir = f"/sdcard/Android/data/{PIPUP_PACKAGE}/files"
-        try:
-            async with self._adb_lock:
-                dev = await self._connect()
-                try:
-                    await dev.shell(f"mkdir -p {remote_dir}", transport_timeout_s=SHELL_WAIT, read_timeout_s=30)
-                    await dev.push(
-                        local,
-                        f"{remote_dir}/arcane_screen_mic_origin",
-                        transport_timeout_s=SHELL_WAIT,
-                        read_timeout_s=30,
-                    )
-                except Exception as err:  # noqa: BLE001 - adb-shell raises many kinds
-                    raise ScreenError(f"Couldn't configure PiPup microphone access over ADB ({err})") from err
-                finally:
-                    await dev.close()
-        finally:
-            await self.hass.async_add_executor_job(os.remove, local)
+        (result,) = await self.adb(
+            f"am broadcast -f 0x20 -n {PIPUP_PACKAGE}/.ControlConfigReceiver "
+            f"-a {PIPUP_PACKAGE}.SET_WEB_MICROPHONE_ORIGINS --es origins {shlex.quote(origin)}"
+        )
+        if "result=1" not in result:
+            raise ScreenError(f"PiPup didn't accept the microphone origin over ADB ({result[:160]})")
 
     async def install_pipup(self, microphone_origin: str | None = None) -> str:
-        """Download the pinned Arcane PiPup build, verify it, grant permissions and start it.
+        """Download the pinned official PiPup release, verify it, grant permissions and start it.
 
         Returns the installed version. PiPup's own update checks are switched off: updates come from this integration,
         one tested version at a time, so nobody has to tap Android's install prompt.
@@ -277,7 +259,7 @@ class Screen:
         if current != PIPUP_VERSION:
             r = await get_async_client(self.hass).get(PIPUP_APK_URL, follow_redirects=True, timeout=120)
             if r.status_code != 200:
-                raise ScreenError(f"Couldn't download Arcane PiPup {PIPUP_VERSION} from GitHub (HTTP {r.status_code})")
+                raise ScreenError(f"Couldn't download PiPup {PIPUP_VERSION} from GitHub (HTTP {r.status_code})")
             data = r.content
             checksum_response = await get_async_client(self.hass).get(
                 PIPUP_APK_SHA256_URL, follow_redirects=True, timeout=30
@@ -302,8 +284,8 @@ class Screen:
                         await dev.push(local, "/data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=120)
                         res = str(await dev.shell("pm install -r /data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=180))
                         if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in res:
-                            # The Arcane build has its own signing certificate. Android cannot update the official
-                            # PiPup APK in place, so remove it once and install the verified Arcane build.
+                            # The upstream and previous Arcane builds can use different signing certificates.
+                            # Android then requires one uninstall before installing the verified release APK.
                             removed = str(await dev.shell(
                                 f"pm uninstall {PIPUP_PACKAGE}", transport_timeout_s=SHELL_WAIT, read_timeout_s=60
                             ))
