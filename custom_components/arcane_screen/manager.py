@@ -144,6 +144,7 @@ class ScreenManager:
         self._energy_items: list[dict[str, Any]] = []
         self._energy_data: dict[str, Any] = {"items": [], "updated": None}
         self._energy_watched: set[str] = set()
+        self._energy_manager_listener_registered = False
 
     @property
     def broadcast_url(self) -> str:
@@ -484,6 +485,11 @@ class ScreenManager:
             )
             energy_manager = await energy_data_module.async_get_manager(self.hass)
             prefs = energy_manager.data or {}
+            if not self._energy_manager_listener_registered:
+                listen_updates = getattr(energy_manager, "async_listen_updates", None)
+                if callable(listen_updates):
+                    listen_updates(self._refresh_energy)
+                    self._energy_manager_listener_registered = True
         except Exception as err:  # noqa: BLE001 - energy support is optional and must not stop screen setup
             _LOGGER.debug("%s: couldn't load Home Assistant Energy preferences: %s", self.entry.title, err)
             self._energy_items = []
@@ -515,15 +521,52 @@ class ScreenManager:
                 watched.add(rate)
 
         sources = prefs.get("sources") if isinstance(prefs, dict) else None
+        if (not isinstance(sources, list) or not sources) and isinstance(prefs, dict):
+            sources = prefs.get("energy_sources")
         devices = prefs.get("devices") if isinstance(prefs, dict) else None
+        if (not isinstance(devices, list) or not devices) and isinstance(prefs, dict):
+            devices = []
+            for key, resource in (
+                ("device_consumption", "electricity"),
+                ("device_consumption_gas", "gas"),
+                ("device_consumption_water", "water"),
+                ("device_consumption_heat", "heat"),
+            ):
+                devices.extend(
+                    {"resource": resource, **device}
+                    for device in prefs.get(key, [])
+                    if isinstance(device, dict)
+                )
         if isinstance(sources, list):
             for source in sources:
                 if not isinstance(source, dict):
                     continue
-                resource = str(source.get("resource") or "electricity")
+                resource = source.get("resource")
                 source_type = source.get("type")
+                legacy = {
+                    "grid": ("electricity", "meter"),
+                    "solar": ("electricity", "production"),
+                    "battery": ("electricity", "storage"),
+                    "home": ("electricity", "home"),
+                    "gas": ("gas", "meter"),
+                    "water": ("water", "meter"),
+                    "heat": ("heat", "meter"),
+                }
+                if resource is None and isinstance(source_type, str) and source_type in legacy:
+                    resource, source_type = legacy[source_type]
+                resource = str(resource or "electricity")
                 name = str(source.get("name") or resource.title())
                 rate = source.get("stat_rate")
+                if source.get("flow_from") or source.get("flow_to"):
+                    power = source.get("power") or []
+                    rate = (power[0].get("stat_rate") if power and isinstance(power[0], dict) else rate)
+                    for flow in source.get("flow_from", []):
+                        if isinstance(flow, dict):
+                            add_item(name + " import", resource, flow.get("stat_energy_from"), rate)
+                    for flow in source.get("flow_to", []):
+                        if isinstance(flow, dict):
+                            add_item(name + " export", resource, flow.get("stat_energy_to"))
+                    continue
                 if source_type == "meter" and resource == "electricity":
                     add_item(name + " import", resource, source.get("stat_energy_from"), rate)
                     add_item(name + " export", resource, source.get("stat_energy_to"))
@@ -541,6 +584,17 @@ class ScreenManager:
                 if isinstance(device, dict):
                     add_item(str(device.get("name") or "Device"), str(device.get("resource") or "electricity"),
                              device.get("stat_consumption"), device.get("stat_rate"))
+
+        if not items:
+            source_count = len(sources) if isinstance(sources, list) else 0
+            device_count = len(devices) if isinstance(devices, list) else 0
+            _LOGGER.debug(
+                "%s: Home Assistant Energy preferences have keys %s, %s source(s), and %s device meter(s), but no usable statistic IDs",
+                self.entry.title,
+                sorted(str(key) for key in prefs) if isinstance(prefs, dict) else type(prefs).__name__,
+                source_count,
+                device_count,
+            )
 
         statistic_ids = list(dict.fromkeys(item["id"] for item in items))
         now = dt_util.now()
@@ -599,7 +653,17 @@ class ScreenManager:
 
         self._energy_items = items
         self._energy_watched = watched
-        self._energy_data = {"items": items, "updated": now.isoformat()}
+        configured_count = (len(sources) if isinstance(sources, list) else 0) + (
+            len(devices) if isinstance(devices, list) else 0
+        )
+        self._energy_data = {
+            "items": items,
+            "updated": now.isoformat(),
+            "error": (
+                "Home Assistant has Energy entries, but no meter statistics were recognized."
+                if configured_count and not items else None
+            ),
+        }
         self.push()
 
     def _phase(self) -> str:

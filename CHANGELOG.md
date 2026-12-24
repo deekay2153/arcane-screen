@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b20 (pre-release)
+
+- Energy dashboard reads both current and legacy Home Assistant Energy preference formats.
+- Moved the main screen's round action buttons above the weather cards and centered them in the weather column.
+
 ## 0.1.5.20b19 (pre-release)
 
 - Added an optional Energy dashboard page that reads configured Home Assistant energy sources, shows live rate values, and graphs today's hourly usage.
