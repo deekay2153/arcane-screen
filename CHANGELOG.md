@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b26 (pre-release)
+
+- Include a patched PiPup 1.3.0 test APK with a sound-only endpoint so incoming-call chimes can repeat without reopening the call popup. The integration installs it automatically; Android may uninstall the prior PiPup app once because the test APK uses a different signing key, which resets PiPup's local settings.
+
 ## 0.1.5.20b25 (pre-release)
 
 - Lowered the main round action buttons to keep taps clear of Android's top notification edge.

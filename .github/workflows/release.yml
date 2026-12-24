@@ -72,8 +72,13 @@ jobs:
           elif [[ "$VERSION" == *-* || "$VERSION" =~ (a|b|rc)[0-9]+$ ]]; then
             gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease
           fi
-          gh release upload "$VERSION" \
-            "$RUNNER_TEMP/PiPup.apk" \
-            "$RUNNER_TEMP/PiPup.apk.sha256" \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '[.assets[].name] | index("PiPup.apk") != null' | grep -qx true; then
+            echo "PiPup.apk is already attached to $VERSION; preserving the tested release asset."
+          else
+            gh release upload "$VERSION" \
+              "$RUNNER_TEMP/PiPup.apk" \
+              "$RUNNER_TEMP/PiPup.apk.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+          fi
