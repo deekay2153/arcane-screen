@@ -500,7 +500,13 @@ class ScreenManager:
         items: list[dict[str, Any]] = []
         watched: set[str] = set()
 
-        def add_item(name: str, resource: str, statistic_id: Any, rate_id: Any = None) -> None:
+        def add_item(
+            name: str,
+            resource: str,
+            statistic_id: Any,
+            rate_id: Any = None,
+            kind: str = "other",
+        ) -> None:
             if not isinstance(statistic_id, str) or not statistic_id:
                 return
             rate = rate_id if isinstance(rate_id, str) and "." in rate_id else None
@@ -511,6 +517,7 @@ class ScreenManager:
                 "id": statistic_id,
                 "name": name,
                 "resource": resource,
+                "kind": kind,
                 "unit": str(unit),
                 "rate_id": rate,
                 "rate_unit": "",
@@ -562,28 +569,39 @@ class ScreenManager:
                     rate = (power[0].get("stat_rate") if power and isinstance(power[0], dict) else rate)
                     for flow in source.get("flow_from", []):
                         if isinstance(flow, dict):
-                            add_item(name + " import", resource, flow.get("stat_energy_from"), rate)
+                            add_item(name + " import", resource, flow.get("stat_energy_from"), rate, "grid_import")
                     for flow in source.get("flow_to", []):
                         if isinstance(flow, dict):
-                            add_item(name + " export", resource, flow.get("stat_energy_to"))
+                            add_item(name + " export", resource, flow.get("stat_energy_to"), kind="grid_export")
                     continue
                 if source_type == "meter" and resource == "electricity":
-                    add_item(name + " import", resource, source.get("stat_energy_from"), rate)
-                    add_item(name + " export", resource, source.get("stat_energy_to"))
+                    add_item(name + " import", resource, source.get("stat_energy_from"), rate, "grid_import")
+                    add_item(name + " export", resource, source.get("stat_energy_to"), kind="grid_export")
                 elif source_type == "production":
-                    add_item(name, resource, source.get("stat_energy_from"), rate)
+                    add_item(name, resource, source.get("stat_energy_from"), rate, "solar")
                 elif source_type == "home":
-                    add_item(name, resource, source.get("stat_energy_to"), rate)
+                    add_item(name, resource, source.get("stat_energy_to"), rate, "home")
                 elif source_type == "storage":
-                    add_item(name + " discharged", resource, source.get("stat_energy_from"), rate)
-                    add_item(name + " charged", resource, source.get("stat_energy_to"))
+                    directions = (
+                        ("stat_energy_from_grid", "from grid", "battery_from_grid"),
+                        ("stat_energy_from_solar", "from solar", "battery_from_solar"),
+                        ("stat_energy_to_home", "to home", "battery_to_home"),
+                        ("stat_energy_to_grid", "to grid", "battery_to_grid"),
+                    )
+                    if any(source.get(key) for key, _, _ in directions):
+                        for key, label, kind in directions:
+                            add_item(name + " " + label, resource, source.get(key), rate, kind)
+                    else:
+                        add_item(name + " discharged", resource, source.get("stat_energy_from"), rate, "battery_discharge")
+                        add_item(name + " charged", resource, source.get("stat_energy_to"), kind="battery_charge")
                 else:
-                    add_item(name, resource, source.get("stat_energy_from"), rate)
+                    kind = {"gas": "gas", "water": "water", "heat": "heat"}.get(resource, "other")
+                    add_item(name, resource, source.get("stat_energy_from"), rate, kind)
         if isinstance(devices, list):
             for device in devices:
                 if isinstance(device, dict):
                     add_item(str(device.get("name") or "Device"), str(device.get("resource") or "electricity"),
-                             device.get("stat_consumption"), device.get("stat_rate"))
+                             device.get("stat_consumption"), device.get("stat_rate"), "device")
 
         if not items:
             source_count = len(sources) if isinstance(sources, list) else 0

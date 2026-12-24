@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b21 (pre-release)
+
+- Reworked Energy into a distribution diagram and stacked hourly electricity chart, with a swipeable live rates page.
+- Added battery grid-import, solar-charge, home-export, and grid-export flows to Energy data.
+
 ## 0.1.5.20b20 (pre-release)
 
 - Energy dashboard reads both current and legacy Home Assistant Energy preference formats.

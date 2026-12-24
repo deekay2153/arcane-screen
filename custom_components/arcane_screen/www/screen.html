@@ -149,22 +149,51 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .camgrid.zoom .camtile:not(.zoomed) { display: none; }
 .camgrid.zoom .camtile.zoomed { border-radius: 16px; }
 #energyPage { position: absolute; inset: 0; z-index: 19; box-sizing: border-box; padding: 28px 42px; display: flex; flex-direction: column; gap: 12px;
-              background-color: var(--base); background-image: linear-gradient(var(--veil), var(--veil)), var(--wall); background-size: 1024px 600px; }
+              background-color: var(--base); background-image: linear-gradient(var(--veil), var(--veil)), var(--wall); background-size: 1024px 600px; touch-action: pan-y; }
 .energyhead { display: flex; align-items: center; gap: 14px; height: 46px; flex: none; }
 .energyhead b { flex: 1; font-size: 28px; }
 .energyupdated { color: var(--mut); font-size: 14px; }
-.energygrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(150px, auto); align-content: start; gap: 12px; padding: 2px; }
-.energyitem { min-width: 0; padding: 12px 16px; border-radius: 18px; }
-.energyitemhead { display: flex; align-items: baseline; gap: 10px; }
-.energyitemhead b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
-.energyvalue { font-size: 20px; font-weight: 700; white-space: nowrap; }
-.energycurrent { color: var(--mut); font-size: 13px; margin-top: 3px; }
-.energybars { height: 55px; margin-top: 10px; display: flex; align-items: end; gap: 3px; border-bottom: 1px solid rgba(255,255,255,.25); }
-.energybars i { flex: 1 1 0; min-width: 2px; border-radius: 3px 3px 0 0; background: #68c4ff; opacity: .8; }
-.energyitem[data-resource="gas"] .energybars i { background: #ffb360; }
-.energyitem[data-resource="water"] .energybars i { background: #53d5dc; }
-.energyitem[data-resource="heat"] .energybars i { background: #ff7b78; }
-.energyempty { grid-column: 1 / -1; margin: auto; max-width: 600px; color: var(--mut); text-align: center; font-size: 19px; line-height: 1.5; }
+.energybody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.energycard { box-sizing: border-box; min-height: 0; padding: 12px 16px; border-radius: 18px; }
+.energycardtitle { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.energyflowcard { flex: 0 0 238px; }
+.energyflow { width: 100%; height: 195px; display: block; overflow: visible; }
+.energyflow .wire { fill: none; stroke-width: 2; opacity: .72; }
+.energyflow .node { fill: rgba(15,22,44,.78); stroke-width: 3; }
+.energyflow .node-label { fill: rgba(255,255,255,.72); font-size: 14px; text-anchor: middle; }
+.energyflow .node-value { fill: #fff; font-size: 13px; font-weight: 700; text-anchor: middle; }
+.energyflow .node-detail { fill: rgba(255,255,255,.76); font-size: 10px; text-anchor: middle; }
+.energychartcard { flex: 1 1 auto; }
+.energycharthead { display: flex; align-items: baseline; gap: 10px; }
+.energycharthead b { flex: 1; font-size: 19px; }
+.energycharttotal { font-size: 16px; font-weight: 700; }
+.energyplot { height: 165px; position: relative; margin: 4px 6px 0; border-bottom: 1px solid rgba(255,255,255,.32); }
+.energygridline { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,255,255,.1); }
+.energygridline span { position: absolute; right: 100%; padding-right: 7px; top: -9px; color: var(--mut); font-size: 10px; }
+.energycolumns { position: absolute; inset: 0 0 0 0; display: grid; grid-template-columns: repeat(24,minmax(0,1fr)); gap: 5px; }
+.energycolumn { position: relative; min-width: 0; height: 100%; }
+.energypositive,.energynegative { position: absolute; left: 1px; right: 1px; display: flex; flex-direction: column; }
+.energypositive { bottom: 42px; justify-content: flex-end; }
+.energynegative { top: 123px; }
+.energysegment { width: 100%; min-height: 1px; border-radius: 3px 3px 0 0; opacity: .86; }
+.energysegment.grid { background: #55bfff; }
+.energysegment.solar { background: #ff9a00; }
+.energysegment.battery { background: #38c8b7; }
+.energysegment.export { background: #a285e8; }
+.energysegment.charge { background: #df668e; }
+.energytimes { height: 14px; display: grid; grid-template-columns: repeat(6,1fr); margin: 2px 6px 0; color: var(--mut); font-size: 10px; }
+.energytimes span:nth-child(n+2) { text-align: center; }
+.energytimes span:last-child { text-align: right; }
+.energylegend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px 16px; margin-top: 6px; font-size: 11px; }
+.energykey { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.energykey i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.energynowgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: minmax(120px,1fr); gap: 12px; align-content: start; }
+.energynow { min-width: 0; padding: 18px; border-radius: 20px; }
+.energynowhead { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 15px; font-weight: 600; }
+.energynowhead b { color: var(--fg); font-size: 17px; }
+.energynowvalue { margin-top: 18px; font-size: 27px; font-weight: 700; }
+.energynowdetail { margin-top: 4px; color: var(--mut); font-size: 13px; }
+.energyempty { flex: 1; margin: auto; max-width: 600px; color: var(--mut); text-align: center; font-size: 19px; line-height: 1.5; }
 .pgh { display: flex; align-items: center; gap: 16px; height: 46px; flex: none; }
 .pgh .pgt { flex: 1 1 auto; display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; letter-spacing: -.5px; min-width: 0; }
 .pgh .pgt b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -392,9 +421,13 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
   <div id="energyPage" class="hidden">
     <div class="energyhead">
       <div class="rb glass pill" data-energy-action="close" aria-label="Close energy dashboard"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></div>
-      <b>Energy</b><span class="energyupdated" id="energyUpdated"></span>
+      <b id="energyTitle">Energy</b>
+      <div class="rb glass pill" data-energy-action="prev" aria-label="Previous Energy page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></div>
+      <span class="energyupdated" id="energyPageCount">1 / 2</span>
+      <div class="rb glass pill" data-energy-action="next" aria-label="Next Energy page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></div>
+      <span class="energyupdated" id="energyUpdated"></span>
     </div>
-    <div class="energygrid" id="energyGrid"></div>
+    <div class="energybody" id="energyBody"></div>
   </div>
   <div id="broadcast" class="hidden">
     <div class="glass" id="broadcastCard">
@@ -787,25 +820,98 @@ function energyValue(value, unit) {
   var amount = Math.abs(+value) < 10 ? (+value).toFixed(2) : (+value).toFixed(1);
   return amount + (unit ? ' ' + esc(unit) : '');
 }
+var ENERGY_PAGE = 0;
+function energyTotal(items, kinds) {
+  var total = 0, found = false;
+  items.forEach(function (item) {
+    if (kinds.indexOf(item.kind) < 0 || item.today == null) return;
+    total += +item.today; found = true;
+  });
+  return found ? total : null;
+}
+function energySumLabel(items, kinds, unit) { return energyValue(energyTotal(items, kinds), unit); }
+function energyFlowNode(x, y, label, value, detail, color, radius) {
+  radius = radius || 32;
+  return '<g><circle class="node" cx="' + x + '" cy="' + y + '" r="' + radius + '" stroke="' + color + '"/>' +
+    '<text class="node-label" x="' + x + '" y="' + (y - radius - 7) + '">' + esc(label) + '</text>' +
+    '<text class="node-value" x="' + x + '" y="' + (y + 3) + '">' + esc(value) + '</text>' +
+    '<text class="node-detail" x="' + x + '" y="' + (y + 17) + '">' + esc(detail || '') + '</text></g>';
+}
+function energyFlow(items) {
+  return '<svg class="energyflow" viewBox="0 0 940 195" role="img" aria-label="Energy distribution">' +
+    '<path class="wire" stroke="#65bdff" d="M100 97 C235 97 285 97 435 97"/><path class="wire" stroke="#ff9a00" d="M330 50 C385 50 402 77 435 90"/>' +
+    '<path class="wire" stroke="#40cabb" d="M330 148 C380 148 401 116 435 104"/><path class="wire" stroke="#ff6685" d="M535 97 C620 97 660 50 742 50"/>' +
+    '<path class="wire" stroke="#26c6da" d="M535 97 C620 97 660 145 742 145"/>' +
+    energyFlowNode(65, 97, 'Grid', energySumLabel(items, ['grid_import'], 'kWh'), 'out ' + energySumLabel(items, ['grid_export'], 'kWh'), '#55bfff') +
+    energyFlowNode(290, 42, 'Solar', energySumLabel(items, ['solar'], 'kWh'), 'production', '#ff9a00') +
+    energyFlowNode(485, 97, 'Home', energySumLabel(items, ['home'], 'kWh'), 'consumed', '#55bfff') +
+    energyFlowNode(780, 42, 'Gas', energySumLabel(items, ['gas'], 'm³'), 'today', '#ff405e') +
+    energyFlowNode(290, 151, 'Battery', 'In ' + energySumLabel(items, ['battery_charge', 'battery_from_grid', 'battery_from_solar'], 'kWh'), 'Grid in ' + energySumLabel(items, ['battery_from_grid'], 'kWh') + ' · grid out ' + energySumLabel(items, ['battery_to_grid'], 'kWh'), '#39c8b7', 37) +
+    energyFlowNode(780, 145, 'Water', energySumLabel(items, ['water'], 'L'), 'today', '#17c8d7') +
+    '</svg>';
+}
+function energyChart(items) {
+  var groups = [
+    { key: 'grid', label: 'Grid consumed', kinds: ['grid_import'], sign: 1 },
+    { key: 'solar', label: 'Solar', kinds: ['solar'], sign: 1 },
+    { key: 'battery', label: 'Battery discharged', kinds: ['battery_discharge', 'battery_to_home'], sign: 1 },
+    { key: 'export', label: 'Grid / battery exported', kinds: ['grid_export', 'battery_to_grid'], sign: -1 },
+    { key: 'charge', label: 'Battery charged / imported', kinds: ['battery_charge', 'battery_from_grid', 'battery_from_solar'], sign: -1 }
+  ];
+  var hours = Array.from({ length: 24 }, function (_, hour) {
+    return groups.map(function (group) {
+      var value = 0;
+      items.forEach(function (item) {
+        if (group.kinds.indexOf(item.kind) >= 0 && item.hourly && item.hourly[hour] != null) value += +item.hourly[hour];
+      });
+      return Math.max(0, value);
+    });
+  });
+  var max = Math.max.apply(null, hours.map(function (row) { return row.reduce(function (a, b) { return a + b; }, 0); }).concat([0.01]));
+  var bars = hours.map(function (row, hour) {
+    var segments = row.map(function (value, index) {
+      return value > 0 ? '<i class="energysegment ' + groups[index].key + '" style="height:' + Math.max(2, value / max * (groups[index].sign > 0 ? 116 : 35)) + 'px" title="' + esc(groups[index].label) + ': ' + energyValue(value, 'kWh') + '"></i>' : '';
+    });
+    var positive = segments.filter(function (_, index) { return groups[index].sign > 0; }).join('');
+    var negative = segments.filter(function (_, index) { return groups[index].sign < 0; }).join('');
+    return '<div class="energycolumn" title="' + String(hour).padStart(2, '0') + ':00"><div class="energypositive">' + positive + '</div><div class="energynegative">' + negative + '</div></div>';
+  }).join('');
+  var unit = (items.filter(function (item) { return item.kind === 'home'; })[0] || {}).unit || 'kWh';
+  var total = energyTotal(items, ['home']);
+  if (total == null) total = energyTotal(items, ['grid_import']);
+  return '<div class="glass energycard energychartcard"><div class="energycharthead"><b>Electricity</b><span class="energycharttotal">' + energyValue(total, unit) + '</span></div>' +
+    '<div class="energyplot"><div class="energygridline" style="top:20%"><span>' + energyValue(max * .8, 'kWh') + '</span></div><div class="energygridline" style="top:50%"><span>' + energyValue(max * .5, 'kWh') + '</span></div><div class="energygridline" style="top:80%"><span>' + energyValue(max * .2, 'kWh') + '</span></div><div class="energycolumns">' + bars + '</div></div>' +
+    '<div class="energytimes"><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>' +
+    '<div class="energylegend">' + groups.map(function (group) { return '<span class="energykey"><i class="energysegment ' + group.key + '"></i>' + esc(group.label) + '</span>'; }).join('') + '</div></div>';
+}
+function energyNowPage(items) {
+  var seen = {}, live = [];
+  items.forEach(function (item) {
+    if (!item.rate_id || item.current == null || seen[item.rate_id]) return;
+    seen[item.rate_id] = true;
+    var kind = item.kind || '', name = item.name || item.resource || 'Energy', current = +item.current, detail = 'Live rate';
+    if (kind === 'grid_import') { name = 'Grid'; detail = current < 0 ? 'Exporting to grid' : 'Importing from grid'; }
+    else if (kind.indexOf('battery_') === 0 || kind === 'battery_charge' || kind === 'battery_discharge') {
+      name = 'Battery'; detail = current < 0 ? 'Charging · importing energy' : 'Discharging · exporting energy';
+    } else if (kind === 'solar') { name = 'Solar'; detail = 'Current production'; }
+    live.push('<div class="glass energynow"><div class="energynowhead"><b>' + esc(name) + '</b><span>' + esc(item.resource || '') + '</span></div><div class="energynowvalue">' + energyValue(Math.abs(current), item.rate_unit) + '</div><div class="energynowdetail">' + esc(detail) + '</div></div>');
+  });
+  if (!live.length) return '<div class="energyempty">No live rate sensors are configured in the Home Assistant Energy dashboard.</div>';
+  return '<div class="energynowgrid">' + live.join('') + '</div>';
+}
 function renderEnergyPage() {
-  var energy = CUR && CUR.energy || {}, items = energy.items || [], grid = el('energyGrid');
+  var energy = CUR && CUR.energy || {}, items = energy.items || [];
   var updated = energy.updated ? new Date(energy.updated) : null;
   el('energyUpdated').textContent = updated && !isNaN(updated) ? 'Updated ' + updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  el('energyPageCount').textContent = (ENERGY_PAGE + 1) + ' / 2';
+  el('energyTitle').textContent = ENERGY_PAGE === 0 ? 'Energy' : 'Energy now';
   if (!items.length) {
-    grid.innerHTML = '<div class="energyempty">' + esc(energy.error || 'No Energy dashboard sources are configured yet.') + '<br>Configure electricity, gas, water or other sources in Home Assistant under Settings → Dashboards → Energy.</div>';
+    el('energyBody').innerHTML = '<div class="energyempty">' + esc(energy.error || 'No Energy dashboard sources are configured yet.') + '<br>Configure electricity, gas, water or other sources in Home Assistant under Settings → Dashboards → Energy.</div>';
     return;
   }
-  grid.innerHTML = items.map(function (item) {
-    var values = item.hourly || [], max = Math.max.apply(null, values.concat([0.001]));
-    var bars = values.map(function (value, hour) {
-      var height = value > 0 ? Math.max(4, Math.min(100, value * 100 / max)) : 2;
-      return '<i title="' + hour + ':00 · ' + energyValue(value, item.unit) + '" style="height:' + height + '%"></i>';
-    }).join('');
-    var current = item.current == null ? 'Live rate unavailable' : 'Now ' + energyValue(item.current, item.rate_unit);
-    var today = item.today == null ? 'No history yet' : energyValue(item.today, item.unit) + ' today';
-    return '<div class="glass energyitem" data-resource="' + esc(item.resource || '') + '"><div class="energyitemhead"><b>' + esc(item.name || item.resource || 'Energy') + '</b><span class="energyvalue">' + today + '</span></div>' +
-      '<div class="energycurrent">' + current + '</div><div class="energybars">' + bars + '</div></div>';
-  }).join('');
+  el('energyBody').innerHTML = ENERGY_PAGE === 0
+    ? '<div class="glass energycard energyflowcard"><div class="energycardtitle">Energy distribution</div>' + energyFlow(items) + '</div>' + energyChart(items)
+    : energyNowPage(items);
   glassify();
 }
 function openEnergyPage() {
@@ -814,7 +920,8 @@ function openEnergyPage() {
   el('energyPage').classList.remove('hidden');
   renderEnergyPage();
 }
-function closeEnergyPage() { if (el('energyPage')) el('energyPage').classList.add('hidden'); }
+function closeEnergyPage() { if (el('energyPage')) el('energyPage').classList.add('hidden'); ENERGY_PAGE = 0; }
+function moveEnergyPage(delta) { ENERGY_PAGE = (ENERGY_PAGE + delta + 2) % 2; renderEnergyPage(); }
 function pageTile(c, n) {
   var ic = c.icon === 'gate' ? gateSvg(c.gate || 'closed', 28) : svg(c.icon, 26);
   var val = c.text !== c.name ? c.text : String(c.state || '').charAt(0).toUpperCase() + String(c.state || '').slice(1);
@@ -1346,6 +1453,7 @@ function exitToHome(b) {
 var suppressPageClick = false;
 el('root').addEventListener('click', function (e) {
   var t = e.target;
+  if (suppressEnergyClick && t.closest('#energyPage')) { e.preventDefault(); return; }
   if (suppressLightHoldClick) { suppressLightHoldClick = false; e.preventDefault(); return; }
   if (suppressCameraClick) { suppressCameraClick = false; e.preventDefault(); return; }
   if (suppressPageClick) { suppressPageClick = false; e.preventDefault(); return; }
@@ -1363,7 +1471,12 @@ el('root').addEventListener('click', function (e) {
   if (t.closest('#welcome')) { renderWelcome(null); if (ACT) send({ kind: 'welcome' }).catch(function () {}); return; }
   pageIdle();
   if (!el('energyPage').classList.contains('hidden')) {
-    if (t.closest('[data-energy-action="close"]')) closeEnergyPage();
+    var energyAction = t.closest('[data-energy-action]');
+    if (energyAction) {
+      var energyDirection = energyAction.getAttribute('data-energy-action');
+      if (energyDirection === 'close') closeEnergyPage();
+      else moveEnergyPage(energyDirection === 'next' ? 1 : -1);
+    }
     return;
   }
   if (!el('cameraPage').classList.contains('hidden')) {
@@ -1441,6 +1554,19 @@ el('cameraPage').addEventListener('pointerup', function (e) {
   }
 });
 el('cameraPage').addEventListener('pointercancel', function () { cameraSwipe = null; });
+var energySwipe = null, suppressEnergyClick = false;
+el('energyPage').addEventListener('pointerdown', function (e) { energySwipe = { x: e.clientX, y: e.clientY }; });
+el('energyPage').addEventListener('pointerup', function (e) {
+  if (!energySwipe) return;
+  var dx = e.clientX - energySwipe.x, dy = e.clientY - energySwipe.y;
+  energySwipe = null;
+  if (Math.abs(dx) >= 70 && Math.abs(dy) < 90) {
+    suppressEnergyClick = true;
+    moveEnergyPage(dx < 0 ? 1 : -1);
+    setTimeout(function () { suppressEnergyClick = false; }, 250);
+  }
+});
+el('energyPage').addEventListener('pointercancel', function () { energySwipe = null; });
 // Finger down: a highlight straight away; a popout is laid out while the finger is still on the glass.
 var pressed = null, coolTimer = null, holdTimer = null, suppressLightHoldClick = false, tapFx = el('tapfx');
 el('root').addEventListener('pointerdown', function (e) {
