@@ -513,7 +513,7 @@ class ScreenManager:
             rate = rate_id if isinstance(rate_id, str) and "." in rate_id else None
             state = self.hass.states.get(statistic_id)
             default_unit = {"electricity": "kWh", "gas": "m³", "water": "L", "heat": "kWh"}.get(resource, "")
-            unit = (state.attributes.get("unit_of_measurement") if state else None) or default_unit
+            unit = default_unit or (state.attributes.get("unit_of_measurement") if state else None)
             item = {
                 "id": statistic_id,
                 "name": name,
@@ -644,22 +644,37 @@ class ScreenManager:
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         statistics: dict[str, Any] = {}
         if statistic_ids and self.hass.services.has_service("recorder", "get_statistics"):
-            try:
-                result = await self.hass.services.async_call(
-                    "recorder", "get_statistics",
-                    {
-                        "statistic_ids": statistic_ids,
-                        "start_time": start.isoformat(),
-                        "end_time": now.isoformat(),
-                        "period": "hour",
-                        "types": ["change", "sum"],
-                    },
-                    blocking=True,
-                    return_response=True,
-                )
-                statistics = result.get("statistics", result) if isinstance(result, dict) else {}
-            except Exception as err:  # noqa: BLE001 - keep live values available when recorder statistics are unavailable
-                _LOGGER.debug("%s: couldn't read energy statistics: %s", self.entry.title, err)
+            # Water and gas both use the volume unit class, but are displayed
+            # in L and m³ respectively, so request their converted data apart.
+            unit_targets = {
+                "electricity": {"energy": "kWh"},
+                "water": {"volume": "L"},
+                "gas": {"volume": "m³"},
+                "heat": {"energy": "kWh"},
+            }
+            groups: dict[tuple[tuple[str, str], ...], list[str]] = {}
+            for item in items:
+                signature = tuple(sorted(unit_targets.get(item["resource"], {}).items()))
+                groups.setdefault(signature, []).append(item["id"])
+            for signature, ids in groups.items():
+                try:
+                    result = await self.hass.services.async_call(
+                        "recorder", "get_statistics",
+                        {
+                            "statistic_ids": list(dict.fromkeys(ids)),
+                            "start_time": start.isoformat(),
+                            "end_time": now.isoformat(),
+                            "period": "hour",
+                            "types": ["change", "sum"],
+                            "units": dict(signature),
+                        },
+                        blocking=True,
+                        return_response=True,
+                    )
+                    if isinstance(result, dict):
+                        statistics.update(result.get("statistics", result))
+                except Exception as err:  # noqa: BLE001 - keep live values available when recorder statistics are unavailable
+                    _LOGGER.debug("%s: couldn't read energy statistics: %s", self.entry.title, err)
 
         for item in items:
             rows = statistics.get(item["id"], [])

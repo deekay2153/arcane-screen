@@ -48,7 +48,6 @@ BROADCAST_AUDIO_TTL = 360
 BROADCAST_AUDIO_MAX = 8 * 1024 * 1024
 _AUDIO_TYPES = {"audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/x-wav"}
 CALL_TTL = 7200
-CALL_RING_INTERVAL = 5
 
 
 def _call_sessions(hass: Any) -> dict[str, dict[str, Any]]:
@@ -58,9 +57,6 @@ def _call_sessions(hass: Any) -> dict[str, dict[str, Any]]:
 def _finish_call(hass: Any, session: dict[str, Any], state: str) -> None:
     session["state"] = state
     session["updated"] = time.monotonic()
-    ring_task = session.get("ring_task")
-    if ring_task and ring_task is not asyncio.current_task() and not ring_task.done():
-        ring_task.cancel()
     managers = _managers_for_hass(hass)
     for screen_id in (session["caller"], session["callee"]):
         if screen_id in managers:
@@ -380,8 +376,6 @@ class CallStartView(HomeAssistantView):
             "state": "ringing",
             "sequence": 0,
             "messages": [],
-            "ring_lock": asyncio.Lock(),
-            "ring_task": None,
         }
         _call_sessions(request.app[KEY_HASS])[call_id] = session
         caller.in_call = callee.in_call = True
@@ -401,41 +395,7 @@ class CallStartView(HomeAssistantView):
             _finish_call(request.app[KEY_HASS], session, "ended")
             _call_sessions(request.app[KEY_HASS]).pop(call_id, None)
             return web.json_response({"error": "unreachable"}, status=502)
-        session["ring_task"] = asyncio.create_task(
-            _repeat_call_chime(request.app[KEY_HASS], callee, session, call_url, width, height)
-        )
         return web.json_response({"call": call_id, "token": token, "target": callee.entry.title})
-
-
-async def _repeat_call_chime(
-    hass: Any,
-    callee: ScreenManager,
-    session: dict[str, Any],
-    call_url: str,
-    width: int,
-    height: int,
-) -> None:
-    """Replay PiPup's built-in chime until the call is answered or dismissed."""
-    try:
-        while session["state"] == "ringing":
-            await asyncio.sleep(CALL_RING_INTERVAL)
-            async with session["ring_lock"]:
-                if session["state"] != "ringing":
-                    return
-                # PiPup only plays its chime for a new popup. Recreate the same
-                # call page, checking state again so answer/decline stops ringing.
-                if not await callee.screen.dismiss():
-                    _LOGGER.warning("%s: couldn't refresh the ringing call popup", callee.entry.title)
-                    _finish_call(hass, session, "ended")
-                    return
-                if session["state"] != "ringing":
-                    return
-                if not await callee.screen.show(call_url, width, height, sound="default"):
-                    _LOGGER.warning("%s: couldn't replay the incoming call chime", callee.entry.title)
-                    _finish_call(hass, session, "ended")
-                    return
-    except asyncio.CancelledError:
-        return
 
 
 class CallSessionView(HomeAssistantView):
@@ -507,18 +467,13 @@ class CallSessionView(HomeAssistantView):
 
         hass = request.app[KEY_HASS]
         if kind == "accept" and role == "callee":
-            async with session["ring_lock"]:
-                if session["state"] != "ringing":
-                    return web.json_response({"error": "invalid_state"}, status=409)
-                session["state"] = "accepted"
-                ring_task = session.get("ring_task")
-                if ring_task and not ring_task.done():
-                    ring_task.cancel()
+            if session["state"] != "ringing":
+                return web.json_response({"error": "invalid_state"}, status=409)
+            session["state"] = "accepted"
         elif kind == "decline" and role == "callee":
-            async with session["ring_lock"]:
-                if session["state"] != "ringing":
-                    return web.json_response({"error": "invalid_state"}, status=409)
-                _finish_call(hass, session, "declined")
+            if session["state"] != "ringing":
+                return web.json_response({"error": "invalid_state"}, status=409)
+            _finish_call(hass, session, "declined")
         elif kind == "hangup":
             _finish_call(hass, session, "ended")
         elif kind == "offer" and role == "caller" and session["state"] == "ringing":

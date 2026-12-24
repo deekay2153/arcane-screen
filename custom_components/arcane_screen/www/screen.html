@@ -842,6 +842,17 @@ function energyTotal(items, kinds) {
   return found ? total : null;
 }
 function energySumLabel(items, kinds, unit) { return energyValue(energyTotal(items, kinds), unit); }
+function energyHomeTotal(items) {
+  var configured = energyTotal(items, ['home']);
+  if (configured != null) return configured;
+  var signs = { grid_import: 1, solar: 1, battery_discharge: 1, battery_to_home: 1,
+    grid_export: -1, battery_charge: -1, battery_from_grid: -1, battery_from_solar: -1 };
+  var flows = items.filter(function (item) { return signs[item.kind] && item.today != null; });
+  if (!flows.length) return null;
+  return Array.from({ length: 24 }, function (_, hour) {
+    return Math.max(0, flows.reduce(function (sum, item) { return sum + signs[item.kind] * (+((item.hourly || [])[hour] || 0)); }, 0));
+  }).reduce(function (sum, value) { return sum + value; }, 0);
+}
 function energyFlowNode(x, y, label, value, detail, color, radius) {
   radius = radius || 32;
   return '<g><circle class="node" cx="' + x + '" cy="' + y + '" r="' + radius + '" stroke="' + color + '"/>' +
@@ -856,7 +867,7 @@ function energyFlow(items) {
     '<path class="wire" stroke="#26c6da" d="M535 97 C620 97 660 145 742 145"/>' +
     energyFlowNode(65, 97, 'Grid', energySumLabel(items, ['grid_import'], 'kWh'), 'out ' + energySumLabel(items, ['grid_export'], 'kWh'), '#55bfff') +
     energyFlowNode(290, 42, 'Solar', energySumLabel(items, ['solar'], 'kWh'), 'production', '#ff9a00') +
-    energyFlowNode(485, 97, 'Home', energySumLabel(items, ['home'], 'kWh'), 'consumed', '#55bfff') +
+    energyFlowNode(485, 97, 'Home', energyValue(energyHomeTotal(items), 'kWh'), 'consumed', '#55bfff') +
     energyFlowNode(780, 42, 'Gas', energySumLabel(items, ['gas'], 'm³'), 'today', '#ff405e') +
     energyFlowNode(290, 151, 'Battery', 'In ' + energySumLabel(items, ['battery_charge', 'battery_from_grid', 'battery_from_solar'], 'kWh'), 'Grid in ' + energySumLabel(items, ['battery_from_grid'], 'kWh') + ' · grid out ' + energySumLabel(items, ['battery_to_grid'], 'kWh'), '#39c8b7', 37) +
     energyFlowNode(780, 145, 'Water', energySumLabel(items, ['water'], 'L'), 'today', '#17c8d7') +
@@ -889,7 +900,7 @@ function energyChart(items) {
     return '<div class="energycolumn" title="' + String(hour).padStart(2, '0') + ':00"><div class="energypositive">' + positive + '</div><div class="energynegative">' + negative + '</div></div>';
   }).join('');
   var unit = (items.filter(function (item) { return item.kind === 'home'; })[0] || {}).unit || 'kWh';
-  var total = energyTotal(items, ['home']);
+  var total = energyHomeTotal(items);
   if (total == null) total = energyTotal(items, ['grid_import']);
   return '<div class="glass energycard energychartcard"><div class="energycharthead"><b>Electricity</b><span class="energycharttotal">' + energyValue(total, unit) + '</span></div>' +
     '<div class="energyplot"><div class="energygridline" style="top:20%"><span>' + energyValue(max * .8, 'kWh') + '</span></div><div class="energygridline" style="top:50%"><span>' + energyValue(max * .5, 'kWh') + '</span></div><div class="energygridline" style="top:80%"><span>' + energyValue(max * .2, 'kWh') + '</span></div><div class="energycolumns">' + bars + '</div></div>' +
@@ -898,7 +909,9 @@ function energyChart(items) {
 }
 function energyNowPage(items) {
   var seen = {}, live = [];
-  items.forEach(function (item) {
+  items.filter(function (item) { return item.resource === 'electricity'; }).sort(function (a, b) {
+    return (a.kind === 'grid_import' ? -1 : 0) - (b.kind === 'grid_import' ? -1 : 0);
+  }).forEach(function (item) {
     var kind = item.kind || '', battery = kind.indexOf('battery_') === 0 || kind === 'battery_charge' || kind === 'battery_discharge';
     var name = item.name || item.resource || 'Energy';
     if (battery) name = name.replace(/\s+(from grid|from solar|to home|to grid|discharged|charged)$/i, '');
