@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.20b13"
+VERSION = "0.1.5.20b14"
 
 # Pinned official PiPup release with WebView microphone audio-routing permission.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".

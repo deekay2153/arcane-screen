@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b14 (pre-release)
+
+- Fixed live calls failing after the target screen rang. The caller's signaling URL now drops the dashboard-only screen key and ID when switching to the call-session endpoint.
+
 ## 0.1.5.20b13 (pre-release)
 
 - Use the official PiPup v1.3.0-beta.2 APK, which includes the WebView microphone audio-routing permission from upstream PR #110.

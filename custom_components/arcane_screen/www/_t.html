@@ -990,7 +990,9 @@ function beginCall() {
       }).then(function (result) { return { stream: stream, result: result }; });
   }).then(function (ready) {
     closeCallPicker();
-    var url = ACT.replace('/act/', '/call-session/' + encodeURIComponent(ready.result.call) + '/' + encodeURIComponent(ready.result.token));
+    var actMarker = ACT.indexOf('/act/');
+    if (actMarker < 0) throw new Error('Could not build the call connection URL.');
+    var url = ACT.slice(0, actMarker) + '/call-session/' + encodeURIComponent(ready.result.call) + '/' + encodeURIComponent(ready.result.token);
     var call = liveCall = { url: url, stream: ready.stream, target: targetName, after: 0, stopped: false, pc: null, timer: null };
     el('callLiveName').textContent = targetName;
     el('callLiveStatus').textContent = 'Ringing…';
