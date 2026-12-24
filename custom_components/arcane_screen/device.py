@@ -336,7 +336,7 @@ class Screen:
             raise ScreenError(f"Android didn't enable PiPup's overlay permission ({results[-1][:160]})")
 
     async def install_pipup(self, microphone_origin: str | None = None, *, force: bool = False) -> str:
-        """Download the pinned Arcane PiPup build when needed (or forced), verify, install and start it.
+        """Download the pinned official PiPup build when needed (or forced), verify, install and start it.
 
         Returns the installed version. PiPup's own update checks are switched off: updates come from this integration,
         one tested version at a time, so nobody has to tap Android's install prompt.
@@ -352,10 +352,10 @@ class Screen:
                 PIPUP_APK_SHA256_URL, follow_redirects=True, timeout=30
             )
             if checksum_response.status_code != 200:
-                raise ScreenError("Couldn't download the Arcane PiPup checksum; nothing was installed")
+                raise ScreenError("Couldn't download the PiPup checksum; nothing was installed")
             expected_hash = checksum_response.text.strip().split(maxsplit=1)[0].lower()
             if not re.fullmatch(r"[0-9a-f]{64}", expected_hash) or hashlib.sha256(data).hexdigest() != expected_hash:
-                raise ScreenError("The downloaded Arcane PiPup file didn't match its release checksum; nothing was installed")
+                raise ScreenError("The downloaded PiPup file didn't match its release checksum; nothing was installed")
 
             def save() -> str:
                 fd, path = tempfile.mkstemp(suffix=".apk")

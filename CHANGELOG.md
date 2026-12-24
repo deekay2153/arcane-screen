@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b13 (pre-release)
+
+- Use the official PiPup v1.3.0-beta.2 APK, which includes the WebView microphone audio-routing permission from upstream PR #110.
+- Verify the upstream APK SHA-256 before attaching it to the Arcane Screen release; remove the custom APK build patch from the workflow.
+
 ## 0.1.5.20b12 (pre-release)
 
 - Load the dashboard from the configured HTTPS broadcast/call origin so WebView microphone access uses the same secure origin as PiPup's allow-list.

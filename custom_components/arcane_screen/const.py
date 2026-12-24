@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.20b12"
+VERSION = "0.1.5.20b13"
 
-# Pinned Arcane PiPup build; source is upstream with the small microphone audio-routing manifest patch.
+# Pinned official PiPup release with WebView microphone audio-routing permission.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
 PIPUP_PACKAGE = "nl.rogro82.pipup"
-PIPUP_VERSION = "1.3.0-beta.1-arcane1"
+PIPUP_VERSION = "1.3.0-beta.2"
 PIPUP_APK_URL = f"https://github.com/pergolafabio/arcane-screen/releases/download/{VERSION}/PiPup.apk"
 PIPUP_APK_SHA256_URL = f"{PIPUP_APK_URL}.sha256"
 PIPUP_PORT = 7979
