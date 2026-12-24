@@ -239,6 +239,51 @@ class Screen:
         out = out.strip()
         return out.split("=", 1)[1].strip() if "=" in out else None
 
+    async def pipup_diagnostics(self) -> dict[str, Any]:
+        """Read the installed PiPup version and the Android permissions it needs."""
+        package_dump, sdk_text, overlay_output, microphone_output = await self.adb(
+            f"dumpsys package {PIPUP_PACKAGE}",
+            "getprop ro.build.version.sdk",
+            f"appops get {PIPUP_PACKAGE} SYSTEM_ALERT_WINDOW",
+            f"appops get {PIPUP_PACKAGE} RECORD_AUDIO",
+        )
+        version_match = re.search(r"\bversionName=([^\s]+)", package_dump)
+
+        def runtime_permission(name: str) -> bool | None:
+            match = re.search(rf"{re.escape(name)}:\s*granted=(true|false)", package_dump, re.IGNORECASE)
+            return match.group(1).lower() == "true" if match else None
+
+        overlay_match = re.search(r"SYSTEM_ALERT_WINDOW:\s*(allow|ignore|deny|default|errored|foreground)", overlay_output, re.IGNORECASE)
+        microphone_match = re.search(r"RECORD_AUDIO:\s*(allow|ignore|deny|default|errored|foreground)", microphone_output, re.IGNORECASE)
+        overlay_mode = overlay_match.group(1).lower() if overlay_match else None
+        microphone_mode = microphone_match.group(1).lower() if microphone_match else None
+        sdk = int(sdk_text) if sdk_text.strip().isdigit() else None
+        notification_permission: bool | str | None = (
+            "not_required" if sdk is not None and sdk < 33 else runtime_permission("android.permission.POST_NOTIFICATIONS")
+        )
+        microphone_permission = runtime_permission("android.permission.RECORD_AUDIO")
+        microphone_ok = microphone_permission is True and microphone_mode in {"allow", "foreground"}
+        overlay_ok = overlay_mode in {"allow", "foreground"}
+        version = version_match.group(1) if version_match else None
+        checks = [version == PIPUP_VERSION if version else None, microphone_ok, overlay_ok]
+        if notification_permission != "not_required":
+            checks.append(notification_permission)
+        state = "unavailable" if version is None else "ok" if all(check is True for check in checks) else "attention"
+        if version is not None and any(check is None for check in checks):
+            state = "unknown"
+        return {
+            "state": state,
+            "installed_version": version,
+            "expected_version": PIPUP_VERSION,
+            "version_matches": version == PIPUP_VERSION if version else None,
+            "microphone_permission": microphone_permission,
+            "microphone_appop": microphone_mode,
+            "microphone_access": microphone_ok,
+            "overlay_appop": overlay_mode,
+            "overlay_access": overlay_ok,
+            "notification_permission": notification_permission,
+        }
+
     async def configure_pipup_microphone(self, origin: str) -> None:
         """Allow microphone capture only from this configured HTTPS Home Assistant origin."""
         (result,) = await self.adb(

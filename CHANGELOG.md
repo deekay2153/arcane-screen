@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b6 (pre-release)
+
+- Added a per-screen PiPup diagnostics sensor showing the installed and expected APK versions plus microphone, overlay, and notification permission status.
+
 ## 0.1.5.20b5 (pre-release)
 
 - Reapply PiPup overlay and microphone permissions during integration setup, including when the correct APK is already installed.

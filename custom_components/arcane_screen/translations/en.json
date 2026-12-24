@@ -235,6 +235,15 @@
           "reconnecting": "Reconnecting",
           "offline": "Offline"
         }
+      },
+      "pipup_diagnostics": {
+        "name": "PiPup diagnostics",
+        "state": {
+          "ok": "OK",
+          "attention": "Attention needed",
+          "unknown": "Unknown",
+          "unavailable": "Unavailable"
+        }
       }
     }
   },

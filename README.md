@@ -101,6 +101,8 @@ Tap the microphone button, select one or more other configured screens, choose h
 
 Arcane Screen uses the official PiPup v1.3.0-beta.1 APK, which declares microphone permission and restricts WebView microphone access to the configured HTTPS origin. During install/update, Arcane Screen grants microphone access and its Android audio/overlay permissions over ADB; on Android 13 and newer it also grants notification permission. PiPup notification channels remain controlled in Android Settings. The integration release republishes the pinned official `PiPup.apk` with a SHA-256 checksum. When Arcane Screen replaces an app signed with a different certificate, Android requires an uninstall and reinstall, which resets PiPup's local app data.
 
+Each screen device includes a **PiPup diagnostics** sensor. Its state reports whether the installed APK and required permissions are OK; attributes show the installed/expected versions and microphone, overlay, and Android notification permission states. It refreshes every five minutes.
+
 ### Screen calls
 
 Set **HTTPS Home Assistant URL for voice broadcast and calls** on both the calling and called screens. This enables microphone capture for each screen's own HTTPS origin and makes that screen available for calls. Tap the phone button on the Main screen and choose one screen. Its PiPup popup shows the caller and offers **Answer** or **Decline**. Answer starts a live two-way audio call; either side can hang up. If the recipient declines, the caller hears a short decline tone. Calls require the screens to reach Home Assistant and each other on the local network; microphone access must have been granted by the Arcane PiPup install/update.

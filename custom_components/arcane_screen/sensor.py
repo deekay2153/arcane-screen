@@ -1,21 +1,28 @@
 """One status sensor per screen: showing / hidden / in_call / reconnecting / offline."""
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, PIPUP_VERSION, SIGNAL_STATUS, VERSION
+from .device import ScreenError
 from .manager import ScreenManager
 
 STATES = ["starting", "showing", "hidden", "in_call", "reconnecting", "offline"]
+DIAGNOSTIC_STATES = ["ok", "attention", "unknown", "unavailable"]
+SCAN_INTERVAL = timedelta(minutes=5)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
-    add([StatusSensor(hass.data[DOMAIN][entry.entry_id])])
+    mgr = hass.data[DOMAIN][entry.entry_id]
+    add([StatusSensor(mgr), PipupDiagnosticsSensor(mgr)])
 
 
 class StatusSensor(SensorEntity):
@@ -62,3 +69,33 @@ class StatusSensor(SensorEntity):
             "last_error": m.last_error,
             "notices": list(m.notices),   # ids of the notices on the screen now (blueprints check this)
         }
+
+
+class PipupDiagnosticsSensor(SensorEntity):
+    """PiPup installation and permission checks, refreshed over ADB every five minutes."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "pipup_diagnostics"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = DIAGNOSTIC_STATES
+
+    def __init__(self, mgr: ScreenManager) -> None:
+        self.mgr = mgr
+        self._diagnostics: dict = {"state": "unknown"}
+        self._attr_unique_id = f"{mgr.entry.entry_id}_pipup_diagnostics"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mgr.entry.entry_id)})
+
+    async def async_update(self) -> None:
+        try:
+            self._diagnostics = await self.mgr.screen.pipup_diagnostics()
+        except ScreenError:
+            self._diagnostics = {"state": "unavailable"}
+
+    @property
+    def native_value(self) -> str:
+        return self._diagnostics.get("state", "unknown")
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {key: value for key, value in self._diagnostics.items() if key != "state"}
