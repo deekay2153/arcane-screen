@@ -506,6 +506,7 @@ class ScreenManager:
             statistic_id: Any,
             rate_id: Any = None,
             kind: str = "other",
+            battery_meta: dict[str, Any] | None = None,
         ) -> None:
             if not isinstance(statistic_id, str) or not statistic_id:
                 return
@@ -513,7 +514,7 @@ class ScreenManager:
             state = self.hass.states.get(statistic_id)
             default_unit = {"electricity": "kWh", "gas": "m³", "water": "L", "heat": "kWh"}.get(resource, "")
             unit = (state.attributes.get("unit_of_measurement") if state else None) or default_unit
-            items.append({
+            item = {
                 "id": statistic_id,
                 "name": name,
                 "resource": resource,
@@ -523,7 +524,10 @@ class ScreenManager:
                 "rate_unit": "",
                 "hourly": [0.0] * 24,
                 "today": None,
-            })
+            }
+            if battery_meta:
+                item.update(battery_meta)
+            items.append(item)
             if rate:
                 watched.add(rate)
 
@@ -580,8 +584,29 @@ class ScreenManager:
                 elif source_type == "production":
                     add_item(name, resource, source.get("stat_energy_from"), rate, "solar")
                 elif source_type == "home":
-                    add_item(name, resource, source.get("stat_energy_to"), rate, "home")
+                    add_item(name, resource, source.get("stat_energy_to") or source.get("stat_energy_from"), rate, "home")
                 elif source_type == "storage":
+                    battery_name = source.get("name")
+                    candidate_ids = [source.get("stat_soc"), rate]
+                    candidate_ids.extend(source.get(key) for key in (
+                        "stat_energy_from_grid", "stat_energy_from_solar", "stat_energy_to_home",
+                        "stat_energy_to_grid", "stat_energy_from", "stat_energy_to",
+                    ))
+                    if not battery_name or str(battery_name).strip().lower() in ("battery", "electricity"):
+                        for candidate in candidate_ids:
+                            state = self.hass.states.get(candidate) if isinstance(candidate, str) else None
+                            if state and state.attributes.get("friendly_name"):
+                                battery_name = str(state.attributes["friendly_name"])
+                                break
+                    if not battery_name:
+                        anchor = next((candidate for candidate in candidate_ids if isinstance(candidate, str)), "")
+                        battery_name = anchor.rsplit(".", 1)[-1].replace("_", " ").title() if anchor else "Battery"
+                    battery_name = str(battery_name or "Battery")
+                    battery_meta = {
+                        "soc_id": source.get("stat_soc"),
+                        "capacity": source.get("capacity"),
+                        "capacity_id": source.get("entity_capacity"),
+                    }
                     directions = (
                         ("stat_energy_from_grid", "from grid", "battery_from_grid"),
                         ("stat_energy_from_solar", "from solar", "battery_from_solar"),
@@ -590,10 +615,10 @@ class ScreenManager:
                     )
                     if any(source.get(key) for key, _, _ in directions):
                         for key, label, kind in directions:
-                            add_item(name + " " + label, resource, source.get(key), rate, kind)
+                            add_item(battery_name + " " + label, resource, source.get(key), rate, kind, battery_meta)
                     else:
-                        add_item(name + " discharged", resource, source.get("stat_energy_from"), rate, "battery_discharge")
-                        add_item(name + " charged", resource, source.get("stat_energy_to"), kind="battery_charge")
+                        add_item(battery_name + " discharged", resource, source.get("stat_energy_from"), rate, "battery_discharge", battery_meta)
+                        add_item(battery_name + " charged", resource, source.get("stat_energy_to"), kind="battery_charge", battery_meta=battery_meta)
                 else:
                     kind = {"gas": "gas", "water": "water", "heat": "heat"}.get(resource, "other")
                     add_item(name, resource, source.get("stat_energy_from"), rate, kind)
@@ -668,6 +693,34 @@ class ScreenManager:
                 item["rate_unit"] = str(rate_state.attributes.get("unit_of_measurement") or "")
             else:
                 item["current"] = None
+
+        # A configured whole-home meter is optional in Home Assistant. If its
+        # statistic has no hourly rows yet, derive a useful value from the
+        # configured supply, storage, and export meters instead of showing an
+        # empty Home node.
+        home_items = [item for item in items if item["kind"] == "home"]
+        if home_items and all(item["today"] is None for item in home_items):
+            flow_kinds = {
+                "grid_import": 1,
+                "solar": 1,
+                "battery_discharge": 1,
+                "battery_to_home": 1,
+                "grid_export": -1,
+                "battery_charge": -1,
+                "battery_from_grid": -1,
+                "battery_from_solar": -1,
+            }
+            available_flows = [item for item in items if item["kind"] in flow_kinds and item["today"] is not None]
+            if available_flows:
+                derived_hourly = [
+                    max(0.0, sum(flow_kinds[item["kind"]] * item["hourly"][hour] for item in available_flows))
+                    for hour in range(24)
+                ]
+                derived_total = sum(derived_hourly)
+                for item in home_items:
+                    item["hourly"] = [round(value, 3) for value in derived_hourly]
+                    item["today"] = round(derived_total, 3)
+                    item["derived"] = True
 
         self._energy_items = items
         self._energy_watched = watched
@@ -786,6 +839,16 @@ class ScreenManager:
                 current = _num(state.state) if state else None
                 live["current"] = round(current, 2) if current is not None else None
                 live["rate_unit"] = str(state.attributes.get("unit_of_measurement") or "") if state else ""
+                soc_state = self.hass.states.get(live.get("soc_id")) if live.get("soc_id") else None
+                live["soc"] = _num(soc_state.state) if soc_state else None
+                capacity_state = self.hass.states.get(live.get("capacity_id")) if live.get("capacity_id") else None
+                live["capacity_value"] = (
+                    _num(capacity_state.state) if capacity_state else live.get("capacity")
+                )
+                live["capacity_unit"] = (
+                    str(capacity_state.attributes.get("unit_of_measurement") or "kWh")
+                    if capacity_state else "kWh"
+                )
                 live_items.append(live)
             energy["items"] = live_items
             data["energy"] = energy

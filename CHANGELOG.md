@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5.20b22 (pre-release)
+
+- Fall back to deriving Home consumption from configured energy flows when the Home meter has no hourly statistics.
+- Keep battery names distinct and show state of charge and capacity when configured.
+- Add separate swipe pages with hourly totals and live rates for water and gas; keep chart labels inside the visible area.
+- Use the official PiPup v1.3.0 APK now that the upstream release is stable.
+
 ## 0.1.5.20b21 (pre-release)
 
 - Reworked Energy into a distribution diagram and stacked hourly electricity chart, with a swipeable live rates page.

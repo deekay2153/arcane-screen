@@ -156,8 +156,8 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .energybody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .energycard { box-sizing: border-box; min-height: 0; padding: 12px 16px; border-radius: 18px; }
 .energycardtitle { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
-.energyflowcard { flex: 0 0 238px; }
-.energyflow { width: 100%; height: 195px; display: block; overflow: visible; }
+.energyflowcard { flex: 0 0 226px; }
+.energyflow { width: 100%; height: 170px; display: block; overflow: visible; }
 .energyflow .wire { fill: none; stroke-width: 2; opacity: .72; }
 .energyflow .node { fill: rgba(15,22,44,.78); stroke-width: 3; }
 .energyflow .node-label { fill: rgba(255,255,255,.72); font-size: 14px; text-anchor: middle; }
@@ -167,14 +167,14 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .energycharthead { display: flex; align-items: baseline; gap: 10px; }
 .energycharthead b { flex: 1; font-size: 19px; }
 .energycharttotal { font-size: 16px; font-weight: 700; }
-.energyplot { height: 165px; position: relative; margin: 4px 6px 0; border-bottom: 1px solid rgba(255,255,255,.32); }
+.energyplot { height: 128px; position: relative; margin: 4px 6px 0 42px; border-bottom: 1px solid rgba(255,255,255,.32); }
 .energygridline { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,255,255,.1); }
-.energygridline span { position: absolute; right: 100%; padding-right: 7px; top: -9px; color: var(--mut); font-size: 10px; }
+.energygridline span { position: absolute; right: calc(100% + 5px); top: -7px; width: 34px; text-align: right; color: var(--mut); font-size: 9px; white-space: nowrap; }
 .energycolumns { position: absolute; inset: 0 0 0 0; display: grid; grid-template-columns: repeat(24,minmax(0,1fr)); gap: 5px; }
 .energycolumn { position: relative; min-width: 0; height: 100%; }
 .energypositive,.energynegative { position: absolute; left: 1px; right: 1px; display: flex; flex-direction: column; }
-.energypositive { bottom: 42px; justify-content: flex-end; }
-.energynegative { top: 123px; }
+.energypositive { bottom: 28px; justify-content: flex-end; }
+.energynegative { top: 100px; }
 .energysegment { width: 100%; min-height: 1px; border-radius: 3px 3px 0 0; opacity: .86; }
 .energysegment.grid { background: #55bfff; }
 .energysegment.solar { background: #ff9a00; }
@@ -187,6 +187,18 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .energylegend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px 16px; margin-top: 6px; font-size: 11px; }
 .energykey { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .energykey i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.energyresourcehead { display: flex; align-items: center; gap: 12px; }
+.energyresourcehead b { flex: 1; font-size: 22px; }
+.energyresourcetotal { padding: 5px 10px; border-radius: 12px; background: rgba(0,0,0,.2); font-size: 15px; font-weight: 700; }
+.energyresourceplot { height: 330px; position: relative; margin: 14px 8px 0 42px; border-bottom: 1px solid rgba(255,255,255,.32); }
+.energyresourcecols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(24,minmax(0,1fr)); gap: 10px; align-items: end; }
+.energyresourcecol { position: relative; height: 100%; display: flex; align-items: end; }
+.energyresourcecol i { width: 100%; min-height: 0; border-radius: 4px 4px 0 0; background: #53d5dc; opacity: .7; box-shadow: inset 0 0 0 1px rgba(105,244,255,.7); }
+.energyresourceplot[data-resource="gas"] .energyresourcecol i { background: #f04b68; box-shadow: inset 0 0 0 1px rgba(255,126,150,.7); }
+.energyresourcegridline { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,255,255,.1); }
+.energyresourcegridline span { position: absolute; right: calc(100% + 5px); top: -9px; width: 34px; text-align: right; color: var(--mut); font-size: 11px; white-space: nowrap; }
+.energyresourceunit { position: absolute; left: -34px; top: -17px; color: var(--mut); font-size: 11px; }
+.energyresourcecurrent { margin: 10px 4px 0; color: var(--mut); font-size: 14px; }
 .energynowgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: minmax(120px,1fr); gap: 12px; align-content: start; }
 .energynow { min-width: 0; padding: 18px; border-radius: 20px; }
 .energynowhead { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 15px; font-weight: 600; }
@@ -870,7 +882,7 @@ function energyChart(items) {
   var max = Math.max.apply(null, hours.map(function (row) { return row.reduce(function (a, b) { return a + b; }, 0); }).concat([0.01]));
   var bars = hours.map(function (row, hour) {
     var segments = row.map(function (value, index) {
-      return value > 0 ? '<i class="energysegment ' + groups[index].key + '" style="height:' + Math.max(2, value / max * (groups[index].sign > 0 ? 116 : 35)) + 'px" title="' + esc(groups[index].label) + ': ' + energyValue(value, 'kWh') + '"></i>' : '';
+      return value > 0 ? '<i class="energysegment ' + groups[index].key + '" style="height:' + Math.max(2, value / max * (groups[index].sign > 0 ? 92 : 26)) + 'px" title="' + esc(groups[index].label) + ': ' + energyValue(value, 'kWh') + '"></i>' : '';
     });
     var positive = segments.filter(function (_, index) { return groups[index].sign > 0; }).join('');
     var negative = segments.filter(function (_, index) { return groups[index].sign < 0; }).join('');
@@ -887,31 +899,58 @@ function energyChart(items) {
 function energyNowPage(items) {
   var seen = {}, live = [];
   items.forEach(function (item) {
-    if (!item.rate_id || item.current == null || seen[item.rate_id]) return;
-    seen[item.rate_id] = true;
-    var kind = item.kind || '', name = item.name || item.resource || 'Energy', current = +item.current, detail = 'Live rate';
-    if (kind === 'grid_import') { name = 'Grid'; detail = current < 0 ? 'Exporting to grid' : 'Importing from grid'; }
-    else if (kind.indexOf('battery_') === 0 || kind === 'battery_charge' || kind === 'battery_discharge') {
-      name = 'Battery'; detail = current < 0 ? 'Charging · importing energy' : 'Discharging · exporting energy';
-    } else if (kind === 'solar') { name = 'Solar'; detail = 'Current production'; }
-    live.push('<div class="glass energynow"><div class="energynowhead"><b>' + esc(name) + '</b><span>' + esc(item.resource || '') + '</span></div><div class="energynowvalue">' + energyValue(Math.abs(current), item.rate_unit) + '</div><div class="energynowdetail">' + esc(detail) + '</div></div>');
+    var kind = item.kind || '', battery = kind.indexOf('battery_') === 0 || kind === 'battery_charge' || kind === 'battery_discharge';
+    var name = item.name || item.resource || 'Energy';
+    if (battery) name = name.replace(/\s+(from grid|from solar|to home|to grid|discharged|charged)$/i, '');
+    var key = item.rate_id || (battery ? 'battery:' + name : '');
+    if ((!item.rate_id && (!battery || item.soc == null)) || (key && seen[key])) return;
+    if (key) seen[key] = true;
+    var current = item.current == null ? null : +item.current, detail = 'Live rate';
+    if (kind === 'grid_import') { name = 'Grid'; detail = current == null ? 'Live rate unavailable' : (current < 0 ? 'Exporting to grid' : 'Importing from grid'); }
+    else if (battery) detail = current == null ? 'Battery status' : (current < 0 ? 'Charging · importing energy' : 'Discharging · exporting energy');
+    else if (kind === 'solar') { name = 'Solar'; detail = 'Current production'; }
+    var extra = [];
+    if (battery && item.soc != null) extra.push('SOC ' + (+item.soc).toFixed(0) + '%');
+    if (battery && item.capacity_value != null) extra.push('Capacity ' + energyValue(item.capacity_value, item.capacity_unit));
+    var value = current == null ? (item.soc == null ? '—' : (+item.soc).toFixed(0) + '%') : energyValue(Math.abs(current), item.rate_unit);
+    live.push('<div class="glass energynow"><div class="energynowhead"><b>' + esc(name) + '</b><span>' + esc(item.resource || '') + '</span></div><div class="energynowvalue">' + value + '</div><div class="energynowdetail">' + esc(detail + (extra.length ? ' · ' + extra.join(' · ') : '')) + '</div></div>');
   });
   if (!live.length) return '<div class="energyempty">No live rate sensors are configured in the Home Assistant Energy dashboard.</div>';
   return '<div class="energynowgrid">' + live.join('') + '</div>';
+}
+function energyResourcePage(items, resource) {
+  var resourceItems = items.filter(function (item) { return item.resource === resource; });
+  if (!resourceItems.length) return '<div class="energyempty">No ' + esc(resource) + ' source is configured in the Home Assistant Energy dashboard.</div>';
+  var values = Array.from({ length: 24 }, function (_, hour) {
+    return resourceItems.reduce(function (sum, item) { return sum + (item.hourly && item.hourly[hour] ? +item.hourly[hour] : 0); }, 0);
+  });
+  var max = Math.max.apply(null, values.concat([0.001]));
+  var total = energyTotal(resourceItems, resourceItems.map(function (item) { return item.kind; }));
+  var unit = resourceItems[0].unit || (resource === 'water' ? 'L' : 'm³');
+  var rate = resourceItems.find(function (item) { return item.current != null; });
+  var columns = values.map(function (value, hour) {
+    return '<div class="energyresourcecol" title="' + String(hour).padStart(2, '0') + ':00 · ' + energyValue(value, unit) + '"><i style="height:' + (value > 0 ? Math.max(2, value / max * 320) : 0) + 'px"></i></div>';
+  }).join('');
+  return '<div class="glass energycard"><div class="energyresourcehead"><b>' + (resource === 'water' ? 'Water consumption' : 'Gas consumption') + '</b><span class="energyresourcetotal">' + energyValue(total, unit) + '</span></div>' +
+    '<div class="energyresourceplot" data-resource="' + resource + '"><span class="energyresourceunit">' + esc(unit) + '</span><div class="energyresourcegridline" style="top:20%"><span>' + energyValue(max * .8, unit) + '</span></div><div class="energyresourcegridline" style="top:50%"><span>' + energyValue(max * .5, unit) + '</span></div><div class="energyresourcegridline" style="top:80%"><span>' + energyValue(max * .2, unit) + '</span></div><div class="energyresourcecols">' + columns + '</div></div>' +
+    '<div class="energytimes"><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>' +
+    '<div class="energyresourcecurrent">' + (rate ? 'Now ' + energyValue(rate.current, rate.rate_unit) : 'No live rate configured') + '</div></div>';
 }
 function renderEnergyPage() {
   var energy = CUR && CUR.energy || {}, items = energy.items || [];
   var updated = energy.updated ? new Date(energy.updated) : null;
   el('energyUpdated').textContent = updated && !isNaN(updated) ? 'Updated ' + updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-  el('energyPageCount').textContent = (ENERGY_PAGE + 1) + ' / 2';
-  el('energyTitle').textContent = ENERGY_PAGE === 0 ? 'Energy' : 'Energy now';
+  var titles = ['Energy', 'Energy now', 'Water', 'Gas'];
+  el('energyPageCount').textContent = (ENERGY_PAGE + 1) + ' / ' + titles.length;
+  el('energyTitle').textContent = titles[ENERGY_PAGE];
   if (!items.length) {
     el('energyBody').innerHTML = '<div class="energyempty">' + esc(energy.error || 'No Energy dashboard sources are configured yet.') + '<br>Configure electricity, gas, water or other sources in Home Assistant under Settings → Dashboards → Energy.</div>';
     return;
   }
   el('energyBody').innerHTML = ENERGY_PAGE === 0
     ? '<div class="glass energycard energyflowcard"><div class="energycardtitle">Energy distribution</div>' + energyFlow(items) + '</div>' + energyChart(items)
-    : energyNowPage(items);
+    : ENERGY_PAGE === 1 ? energyNowPage(items)
+      : energyResourcePage(items, ENERGY_PAGE === 2 ? 'water' : 'gas');
   glassify();
 }
 function openEnergyPage() {
@@ -921,7 +960,7 @@ function openEnergyPage() {
   renderEnergyPage();
 }
 function closeEnergyPage() { if (el('energyPage')) el('energyPage').classList.add('hidden'); ENERGY_PAGE = 0; }
-function moveEnergyPage(delta) { ENERGY_PAGE = (ENERGY_PAGE + delta + 2) % 2; renderEnergyPage(); }
+function moveEnergyPage(delta) { ENERGY_PAGE = (ENERGY_PAGE + delta + 4) % 4; renderEnergyPage(); }
 function pageTile(c, n) {
   var ic = c.icon === 'gate' ? gateSvg(c.gate || 'closed', 28) : svg(c.icon, 26);
   var val = c.text !== c.name ? c.text : String(c.state || '').charAt(0).toUpperCase() + String(c.state || '').slice(1);

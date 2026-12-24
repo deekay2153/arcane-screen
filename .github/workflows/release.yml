@@ -44,9 +44,9 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --location --retry 3 \
-            https://github.com/mhoogenbosch/PiPup/releases/download/v1.3.0-beta.2/PiPup.apk \
+            https://github.com/mhoogenbosch/PiPup/releases/download/v1.3.0/PiPup.apk \
             --output "$RUNNER_TEMP/PiPup.apk"
-          echo '3530950f7692915eb860080fbbd3967b72c290e8448e417565b4c16ff7c6e0d1  PiPup.apk' \
+          echo '460d96d4b149ed4193f79f73384ec566603f4d01b77b32bc6836db5cf3b6c05b  PiPup.apk' \
             | (cd "$RUNNER_TEMP" && sha256sum --check --status)
           cd "$RUNNER_TEMP"
           sha256sum PiPup.apk > PiPup.apk.sha256

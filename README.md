@@ -58,7 +58,7 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Hourly weather | Optional. Some providers (for example the Australian BOM integration) keep the hourly forecast on a separate weather entity: pick it here, or the hourly row stays empty. |
 | Calendars | One or more calendars for "Up next" (next 7 days). |
 | Cameras | Optional list of camera entities. When configured, a camera button opens a page with four live camera previews at a time. Swipe or use the arrows to move between groups; tap a camera to enlarge it, then tap it again to return to the grid. |
-| Enable Energy dashboard page | Adds an Energy button to the main screen. The first page shows an energy-flow diagram and stacked hourly electricity chart. Swipe left for live rate readings. It uses the sources configured in Home Assistant's Energy dashboard, including battery flows to and from the grid. |
+| Enable Energy dashboard page | Adds an Energy button to the main screen. Swipe through the electricity flow and hourly chart, live rates and battery state of charge/capacity, and separate hourly water and gas pages. It uses the sources configured in Home Assistant's Energy dashboard, including battery flows to and from the grid. |
 | Voice broadcast | Optional. Enter an HTTPS Home Assistant URL in Main screen options to enable it. When another Arcane Screen is configured, the Main screen shows a microphone button. Select recipients, choose 1–5 plays (defaults to 1 and remembers your last choice), record up to 60 seconds, then press Send. |
 | Screen calls | Optional. Configure the HTTPS Home Assistant origin on both screens. The phone button opens a live call; the called screen can answer or decline, and a decline plays a tone on the caller screen. |
 | Chips | Up to 8 entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
@@ -101,7 +101,7 @@ First, open Arcane Screen options → **Main screen** and enter **HTTPS Home Ass
 
 Tap the microphone button, select one or more other configured screens, choose how many times the clip should play, then press **Record voice**, **Stop**, and **Send**. After sending, press **Send again** to replay the same clip without recording it again. Repeat choices from 1 to 5 are saved on that screen; the next broadcast starts with the last value you chose. Each selected screen waits for one playback to finish before the next repeat. The clip is limited to 60 seconds and 8 MB, held temporarily by Home Assistant, and served only to devices on the local network through a random, short-lived URL.
 
-Arcane Screen uses the official PiPup v1.3.0-beta.2 APK. This release includes `MODIFY_AUDIO_SETTINGS`, which Android WebView needs for microphone capture on some intercom hardware. PiPup restricts WebView microphone access to the configured HTTPS origin. During install/update, Arcane Screen grants microphone access and its Android audio/overlay permissions over ADB; on Android 13 and newer it also grants notification permission. PiPup notification channels remain controlled in Android Settings. Arcane's release includes the official APK and a SHA-256 checksum. Existing Arcane-patched beta.1 installs will be replaced; Android may require one uninstall/reinstall because the official APK has a different signing certificate, which resets PiPup's local app data.
+Arcane Screen uses the official PiPup v1.3.0 APK. This release includes `MODIFY_AUDIO_SETTINGS`, which Android WebView needs for microphone capture on some intercom hardware. PiPup restricts WebView microphone access to the configured HTTPS origin. During install/update, Arcane Screen grants microphone access and its Android audio/overlay permissions over ADB; on Android 13 and newer it also grants notification permission. PiPup notification channels remain controlled in Android Settings. Arcane's release includes the official APK and a SHA-256 checksum. Existing Arcane-patched beta.1 installs will be replaced; Android may require one uninstall/reinstall because the official APK has a different signing certificate, which resets PiPup's local app data.
 
 Each screen device includes a **PiPup diagnostics** sensor. Its state reports whether the installed APK and required permissions are OK; attributes show the installed/expected versions and microphone, audio-routing, overlay, and Android notification permission states. It refreshes every five minutes.
 
@@ -239,7 +239,7 @@ To remove it:
 
 ## Credits
 
-- [PiPup](https://github.com/mhoogenbosch/PiPup) by Martijn Hoogenbosch and contributors (MIT), a fork of the original PiPup by Rob Groenendijk. Arcane Screen distributes the official [v1.3.0-beta.2 release](https://github.com/mhoogenbosch/PiPup/releases/tag/v1.3.0-beta.2), which includes `MODIFY_AUDIO_SETTINGS` for intercom WebView microphone capture.
+- [PiPup](https://github.com/mhoogenbosch/PiPup) by Martijn Hoogenbosch and contributors (MIT), a fork of the original PiPup by Rob Groenendijk. Arcane Screen distributes the official [v1.3.0 release](https://github.com/mhoogenbosch/PiPup/releases/tag/v1.3.0), which includes `MODIFY_AUDIO_SETTINGS` for intercom WebView microphone capture.
 - Wallpapers are original artwork made for this project.
 - Uses [adb-shell](https://github.com/JeffLIrion/adb_shell).
 
