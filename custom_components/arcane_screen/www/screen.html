@@ -1372,15 +1372,16 @@ el('cameraPage').addEventListener('pointerup', function (e) {
 });
 el('cameraPage').addEventListener('pointercancel', function () { cameraSwipe = null; });
 // Finger down: a highlight straight away; a popout is laid out while the finger is still on the glass.
-var pressed = null, coolTimer = null, holdTimer = null, suppressLightHoldClick = false;
+var pressed = null, coolTimer = null, holdTimer = null, suppressLightHoldClick = false, tapFx = el('tapfx');
 el('root').addEventListener('pointerdown', function (e) {
   suppressLightHoldClick = false;
   var hit = e.target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], [data-page-nav], [data-camera-action], [data-camera-tile], #cameraOpen, #exit, #pageExit, .act, [data-wall]');
   if (!hit) return;
   pressed = hit;
-  var fx = el('tapfx'), r = hit.getBoundingClientRect(), s = fx.style;
-  s.left = r.left + 'px'; s.top = r.top + 'px'; s.width = r.width + 'px'; s.height = r.height + 'px'; s.borderRadius = getComputedStyle(hit).borderRadius;
-  fx.classList.add('on');
+  var r = hit.getBoundingClientRect(), s = tapFx.style, cls = hit.classList;
+  s.left = r.left + 'px'; s.top = r.top + 'px'; s.width = r.width + 'px'; s.height = r.height + 'px';
+  s.borderRadius = cls.contains('pill') ? '999px' : cls.contains('tl') ? '14px' : cls.contains('btn') ? '18px' : cls.contains('camtile') ? '20px' : cls.contains('glass') ? '28px' : '16px';
+  tapFx.classList.add('on');
   var kind = !popOpen() && hit.getAttribute('data-pop');
   clearTimeout(coolTimer);
   clearTimeout(holdTimer);
@@ -1399,7 +1400,7 @@ el('root').addEventListener('pointerdown', function (e) {
     setTimeout(go, 80);
   }
 });
-function unpress() { el('tapfx').classList.remove('on'); pressed = null; clearTimeout(holdTimer); clearTimeout(coolTimer); coolTimer = setTimeout(coolPop, 600); }
+function unpress() { tapFx.classList.remove('on'); pressed = null; clearTimeout(holdTimer); clearTimeout(coolTimer); coolTimer = setTimeout(coolPop, 600); }
 document.addEventListener('pointerup', unpress);
 document.addEventListener('pointercancel', unpress);
 
@@ -1422,14 +1423,28 @@ function hideBanner() { clearTimeout(bannerTimer); el('banner').classList.remove
 // ---------- baked glass: line each panel's frosted copy up with the wallpaper ----------
 function glassifyPop() { var g = el('popCard'), wp = g.querySelector(':scope > .wp'), r = g.getBoundingClientRect(); if (!wp) return glassify(); if (r.width) { wp.style.left = -Math.round(r.left) + 'px'; wp.style.top = -Math.round(r.top) + 'px'; } }
 function glassify() {
-  Array.prototype.forEach.call(document.querySelectorAll('.glass'), function (g) {
+  var panels = Array.prototype.filter.call(document.querySelectorAll('.glass'), function (g) {
+    return !g.closest('.hidden');
+  });
+  var layers = [];
+  panels.forEach(function (g) {
     var wp = g.querySelector(':scope > .wp');
     if (!wp) {
       var tn = document.createElement('div'); tn.className = 'tn'; g.insertBefore(tn, g.firstChild);
       wp = document.createElement('div'); wp.className = 'wp'; g.insertBefore(wp, g.firstChild);
     }
-    var r = g.getBoundingClientRect();
-    if (r.width) { wp.style.left = -Math.round(r.left) + 'px'; wp.style.top = -Math.round(r.top) + 'px'; }
+    layers.push({ wp: wp, panel: g });
+  });
+  // Read every panel's layout before writing texture offsets, avoiding a forced
+  // WebView layout recalculation for every individual glass panel.
+  var positions = layers.map(function (layer) {
+    var r = layer.panel.getBoundingClientRect();
+    return r.width ? { wp: layer.wp, left: -Math.round(r.left), top: -Math.round(r.top) } : null;
+  });
+  positions.forEach(function (position) {
+    if (!position) return;
+    position.wp.style.left = position.left + 'px';
+    position.wp.style.top = position.top + 'px';
   });
 }
 

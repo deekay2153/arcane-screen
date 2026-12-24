@@ -37,6 +37,11 @@ from .const import (
     EVENT_WELCOME_CLOSED,
     WELCOME_MAX_CAMERAS,
     DEFAULT_HEIGHT,
+    AUTO_MEMORY_TRIM_AVAILABLE_THRESHOLD_MB,
+    AUTO_MEMORY_TRIM_COOLDOWN_MINUTES,
+    AUTO_MEMORY_TRIM_INTERVAL_MINUTES,
+    AUTO_MEMORY_TRIM_PSS_THRESHOLD_MB,
+    DEFAULT_AUTO_MEMORY_TRIM,
     DEFAULT_RESTART_TIME,
     DEFAULT_RESTART_ENABLED,
     DEFAULT_RETURN_MIN,
@@ -67,6 +72,7 @@ from .const import (
     OPT_OPEN_ENTRANCES,
     ENTRANCE_CLASSES,
     OPT_HEIGHT,
+    OPT_AUTO_MEMORY_TRIM,
     OPT_RESTART_TIME,
     OPT_RESTART_ENABLED,
     OPT_RETURN_MIN,
@@ -114,6 +120,7 @@ class ScreenManager:
         self.line = Line()
         self.status = "starting"
         self.last_restart: datetime | None = None
+        self.last_memory_trim: datetime | None = None
         self.last_error: str | None = None
         self.in_call = False
         self.hidden_until: datetime | None = None
@@ -229,6 +236,10 @@ class ScreenManager:
         self._unsubs.append(async_track_time_interval(self.hass, self._watchdog, WATCHDOG))
         self._unsubs.append(async_track_time_interval(self.hass, self._refresh_forecast, timedelta(minutes=30)))
         self._unsubs.append(async_track_time_interval(self.hass, self._refresh_events, timedelta(minutes=15)))
+        if self.opts.get(OPT_AUTO_MEMORY_TRIM, DEFAULT_AUTO_MEMORY_TRIM):
+            self._unsubs.append(async_track_time_interval(
+                self.hass, self._trim_memory_if_needed, timedelta(minutes=AUTO_MEMORY_TRIM_INTERVAL_MINUTES)
+            ))
         if self.opts.get(OPT_RESTART_ENABLED, DEFAULT_RESTART_ENABLED):
             hh, mm, ss = (int(x) for x in str(self.opts.get(OPT_RESTART_TIME, DEFAULT_RESTART_TIME)).split(":"))
             self._unsubs.append(async_track_time_change(self.hass, self._nightly, hour=hh, minute=mm, second=ss))
@@ -335,6 +346,37 @@ class ScreenManager:
             _LOGGER.info("%s: nightly PiPup restart skipped (call in progress)", self.entry.title)
             return
         await self.async_restart_pipup()
+
+    async def _trim_memory_if_needed(self, _now=None) -> None:
+        """Ask Android to trim PiPup when it is using a lot of memory or RAM is low."""
+        if self.in_call:
+            return
+        now = dt_util.utcnow()
+        if self.last_memory_trim and now - self.last_memory_trim < timedelta(minutes=AUTO_MEMORY_TRIM_COOLDOWN_MINUTES):
+            return
+        try:
+            stats = await self.screen.pipup_memory_stats()
+        except ScreenError as err:
+            _LOGGER.debug("%s: couldn't check PiPup memory before automatic trim: %s", self.entry.title, err)
+            return
+        pss_mb = stats.get("pipup_pss_mb")
+        available_mb = stats.get("system_ram_available_mb")
+        pss_high = pss_mb is not None and pss_mb >= AUTO_MEMORY_TRIM_PSS_THRESHOLD_MB
+        ram_low = available_mb is not None and available_mb <= AUTO_MEMORY_TRIM_AVAILABLE_THRESHOLD_MB
+        if not (pss_high or ram_low):
+            return
+        try:
+            await self.screen.trim_pipup_memory()
+        except ScreenError as err:
+            _LOGGER.warning("%s: automatic PiPup memory trim failed: %s", self.entry.title, err)
+            return
+        self.last_memory_trim = now
+        _LOGGER.info(
+            "%s: asked Android to trim PiPup memory (PSS %.1f MB, available RAM %s MB)",
+            self.entry.title,
+            pss_mb or 0,
+            f"{available_mb:.1f}" if available_mb is not None else "unknown",
+        )
 
     async def async_restart_pipup(self) -> None:
         try:

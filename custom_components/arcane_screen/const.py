@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.20b16"
+VERSION = "0.1.5.20b17"
 
 # Pinned official PiPup release with WebView microphone audio-routing permission.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -41,6 +41,7 @@ OPT_BUTTONS_WHEN = "buttons_when"   # optional on/off entity: buttons only while
 OPT_CALL = "call_entity"            # optional entity that is busy while the intercom is ringing / in a call
 OPT_RESTART_TIME = "restart_time"
 OPT_RESTART_ENABLED = "restart_enabled"
+OPT_AUTO_MEMORY_TRIM = "auto_memory_trim"
 OPT_BROADCAST_URL = "broadcast_url"  # optional HTTPS Home Assistant origin for broadcast and screen calls
 OPT_RETURN_MIN = "return_minutes"
 OPT_CLOCK_24 = "clock_24h"
@@ -56,6 +57,11 @@ OPT_HEIGHT = "height"
 DEFAULT_ADB_PORT = 5555
 DEFAULT_RESTART_TIME = "03:30:00"
 DEFAULT_RESTART_ENABLED = True
+DEFAULT_AUTO_MEMORY_TRIM = True
+AUTO_MEMORY_TRIM_INTERVAL_MINUTES = 10
+AUTO_MEMORY_TRIM_COOLDOWN_MINUTES = 30
+AUTO_MEMORY_TRIM_PSS_THRESHOLD_MB = 256
+AUTO_MEMORY_TRIM_AVAILABLE_THRESHOLD_MB = 512
 DEFAULT_RETURN_MIN = 5
 DEFAULT_WIDTH = 1024
 DEFAULT_HEIGHT = 600

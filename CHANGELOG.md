@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5.20b17 (pre-release)
+
+- Added an automatic, non-restarting PiPup memory trim option. It checks every 10 minutes, runs only above a memory threshold, skips calls, and has a 30-minute cooldown.
+- The memory sensor now reports automatic trim configuration and the last trim time.
+- Reduced screen interaction and redraw overhead by avoiding a computed-style read on every touch and batching glass-panel layout measurements.
+
 ## 0.1.5.20b16 (pre-release)
 
 - Added a per-screen toggle for the nightly PiPup restart; existing screens keep the current enabled default and 03:30 time.

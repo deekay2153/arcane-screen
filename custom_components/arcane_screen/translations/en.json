@@ -166,6 +166,7 @@
           "open_entrances": "Let chips open gates, garage doors and doors (anyone who can reach the screen's network could)",
           "return_minutes": "Come back this many minutes after the exit button",
           "restart_enabled": "Restart PiPup nightly",
+          "auto_memory_trim": "Automatically trim PiPup memory when needed",
           "restart_time": "Nightly PiPup restart time (when enabled)",
           "width": "Screen width (px)",
           "height": "Screen height (px)"

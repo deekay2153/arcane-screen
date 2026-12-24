@@ -12,7 +12,18 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, PIPUP_VERSION, SIGNAL_STATUS, VERSION
+from .const import (
+    AUTO_MEMORY_TRIM_AVAILABLE_THRESHOLD_MB,
+    AUTO_MEMORY_TRIM_COOLDOWN_MINUTES,
+    AUTO_MEMORY_TRIM_INTERVAL_MINUTES,
+    AUTO_MEMORY_TRIM_PSS_THRESHOLD_MB,
+    DEFAULT_AUTO_MEMORY_TRIM,
+    DOMAIN,
+    OPT_AUTO_MEMORY_TRIM,
+    PIPUP_VERSION,
+    SIGNAL_STATUS,
+    VERSION,
+)
 from .device import ScreenError
 from .manager import ScreenManager
 
@@ -153,5 +164,13 @@ class PipupMemorySensor(SensorEntity):
     def extra_state_attributes(self) -> dict:
         return {
             **{key: value for key, value in self._stats.items() if key != "pipup_pss_mb"},
+            "automatic_trim_enabled": self.mgr.opts.get(OPT_AUTO_MEMORY_TRIM, DEFAULT_AUTO_MEMORY_TRIM),
+            "automatic_trim_last_run": (
+                self.mgr.last_memory_trim.isoformat() if self.mgr.last_memory_trim else None
+            ),
+            "automatic_trim_interval_minutes": AUTO_MEMORY_TRIM_INTERVAL_MINUTES,
+            "automatic_trim_cooldown_minutes": AUTO_MEMORY_TRIM_COOLDOWN_MINUTES,
+            "automatic_trim_pss_threshold_mb": AUTO_MEMORY_TRIM_PSS_THRESHOLD_MB,
+            "automatic_trim_available_ram_threshold_mb": AUTO_MEMORY_TRIM_AVAILABLE_THRESHOLD_MB,
             "last_checked": self._last_checked,
         }

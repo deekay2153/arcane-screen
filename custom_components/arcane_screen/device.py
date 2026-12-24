@@ -329,6 +329,12 @@ class Screen:
             ),
         }
 
+    async def trim_pipup_memory(self) -> None:
+        """Ask Android to trim PiPup's caches without restarting the process."""
+        (result,) = await self.adb(f"am send-trim-memory {PIPUP_PACKAGE} RUNNING_LOW")
+        if "no process" in result.lower() or "error" in result.lower():
+            raise ScreenError(f"Android couldn't trim PiPup memory ({result[:160]})")
+
     async def configure_pipup_microphone(self, origin: str) -> None:
         """Allow microphone capture only from this configured HTTPS Home Assistant origin."""
         (result,) = await self.adb(
