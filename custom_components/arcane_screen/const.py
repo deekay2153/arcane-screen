@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.20b18"
+VERSION = "0.1.5.20b19"
 
 # Pinned official PiPup release with WebView microphone audio-routing permission.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -31,6 +31,7 @@ OPT_WEATHER = "weather"
 OPT_WEATHER_HOURLY = "weather_hourly"  # optional: some providers (BOM) keep hourly on a separate entity
 OPT_CALENDARS = "calendars"
 OPT_CAMERAS = "cameras"
+OPT_ENERGY_DASHBOARD = "energy_dashboard"
 OPT_CHIPS = "chips"
 OPT_CHIP_NAMES = "chip_names"
 OPT_CHIP_ICONS = "chip_icons"
@@ -62,6 +63,7 @@ AUTO_MEMORY_TRIM_INTERVAL_MINUTES = 10
 AUTO_MEMORY_TRIM_COOLDOWN_MINUTES = 30
 AUTO_MEMORY_TRIM_PSS_THRESHOLD_MB = 256
 AUTO_MEMORY_TRIM_AVAILABLE_THRESHOLD_MB = 512
+ENERGY_REFRESH_MINUTES = 5
 DEFAULT_RETURN_MIN = 5
 DEFAULT_WIDTH = 1024
 DEFAULT_HEIGHT = 600

@@ -58,6 +58,7 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Hourly weather | Optional. Some providers (for example the Australian BOM integration) keep the hourly forecast on a separate weather entity: pick it here, or the hourly row stays empty. |
 | Calendars | One or more calendars for "Up next" (next 7 days). |
 | Cameras | Optional list of camera entities. When configured, a camera button opens a page with four live camera previews at a time. Swipe or use the arrows to move between groups; tap a camera to enlarge it, then tap it again to return to the grid. |
+| Enable Energy dashboard page | Adds an Energy button to the main screen. The page uses electricity, gas, water, heat, solar, battery and device meters configured in Home Assistant's Energy dashboard; it shows live rates where available and today's hourly history. |
 | Voice broadcast | Optional. Enter an HTTPS Home Assistant URL in Main screen options to enable it. When another Arcane Screen is configured, the Main screen shows a microphone button. Select recipients, choose 1–5 plays (defaults to 1 and remembers your last choice), record up to 60 seconds, then press Send. |
 | Screen calls | Optional. Configure the HTTPS Home Assistant origin on both screens. The phone button opens a live call; the called screen can answer or decline, and a decline plays a tone on the caller screen. |
 | Chips | Up to 8 entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |

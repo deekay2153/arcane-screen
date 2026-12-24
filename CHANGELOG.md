@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b19 (pre-release)
+
+- Added an optional Energy dashboard page that reads configured Home Assistant energy sources, shows live rate values, and graphs today's hourly usage.
+- Call screens now show “Call in progress” after the audio connection is established instead of reverting to “Connecting…”.
+
 ## 0.1.5.20b18 (pre-release)
 
 - Call screens now show “Call in progress” after the audio connection is established instead of reverting to “Connecting…”.

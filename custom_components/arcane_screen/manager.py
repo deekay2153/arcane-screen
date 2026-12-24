@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import importlib
 import logging
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -37,6 +38,7 @@ from .const import (
     EVENT_WELCOME_CLOSED,
     WELCOME_MAX_CAMERAS,
     DEFAULT_HEIGHT,
+    ENERGY_REFRESH_MINUTES,
     AUTO_MEMORY_TRIM_AVAILABLE_THRESHOLD_MB,
     AUTO_MEMORY_TRIM_COOLDOWN_MINUTES,
     AUTO_MEMORY_TRIM_INTERVAL_MINUTES,
@@ -64,6 +66,7 @@ from .const import (
     OPT_BUTTONS_WHEN,
     OPT_CALENDARS,
     OPT_CAMERAS,
+    OPT_ENERGY_DASHBOARD,
     OPT_CALL,
     OPT_CHIPS,
     OPT_CHIP_NAMES,
@@ -138,6 +141,9 @@ class ScreenManager:
         self._forecast: dict[str, list] = {"hourly": [], "daily": []}
         self._events: list[dict] = []
         self._events_more = 0
+        self._energy_items: list[dict[str, Any]] = []
+        self._energy_data: dict[str, Any] = {"items": [], "updated": None}
+        self._energy_watched: set[str] = set()
 
     @property
     def broadcast_url(self) -> str:
@@ -225,6 +231,8 @@ class ScreenManager:
         saved = await self._store.async_load()
         if isinstance(saved, dict):
             self.notices = {k: v for k, v in saved.items() if isinstance(v, dict)}
+        if self.opts.get(OPT_ENERGY_DASHBOARD, False):
+            await self._refresh_energy()
         watched = set(self.chips) | set(self.buttons) | {"sun.sun"}
         for p in self.pages:
             watched |= set(p["buttons"]) | set(p["tiles"])
@@ -232,10 +240,15 @@ class ScreenManager:
             if self.opts.get(k):
                 watched.add(self.opts[k])
         watched |= set(self.opts.get(OPT_CALENDARS, []))
+        watched |= self._energy_watched
         self._unsubs.append(async_track_state_change_event(self.hass, list(watched), self._on_state))
         self._unsubs.append(async_track_time_interval(self.hass, self._watchdog, WATCHDOG))
         self._unsubs.append(async_track_time_interval(self.hass, self._refresh_forecast, timedelta(minutes=30)))
         self._unsubs.append(async_track_time_interval(self.hass, self._refresh_events, timedelta(minutes=15)))
+        if self.opts.get(OPT_ENERGY_DASHBOARD, False):
+            self._unsubs.append(async_track_time_interval(
+                self.hass, self._refresh_energy, timedelta(minutes=ENERGY_REFRESH_MINUTES)
+            ))
         if self.opts.get(OPT_AUTO_MEMORY_TRIM, DEFAULT_AUTO_MEMORY_TRIM):
             self._unsubs.append(async_track_time_interval(
                 self.hass, self._trim_memory_if_needed, timedelta(minutes=AUTO_MEMORY_TRIM_INTERVAL_MINUTES)
@@ -461,6 +474,134 @@ class ScreenManager:
         self._events, self._events_more = out[:12], max(0, len(out) - 12)
         self.push()
 
+    async def _refresh_energy(self, _now=None) -> None:
+        """Load Energy dashboard sources and today's hourly recorder statistics."""
+        if not self.opts.get(OPT_ENERGY_DASHBOARD, False):
+            return
+        try:
+            energy_data_module = await self.hass.async_add_executor_job(
+                importlib.import_module, "homeassistant.components.energy.data"
+            )
+            energy_manager = await energy_data_module.async_get_manager(self.hass)
+            prefs = energy_manager.data or {}
+        except Exception as err:  # noqa: BLE001 - energy support is optional and must not stop screen setup
+            _LOGGER.debug("%s: couldn't load Home Assistant Energy preferences: %s", self.entry.title, err)
+            self._energy_items = []
+            self._energy_data = {"items": [], "updated": dt_util.now().isoformat(), "error": "Energy data unavailable"}
+            self.push()
+            return
+
+        items: list[dict[str, Any]] = []
+        watched: set[str] = set()
+
+        def add_item(name: str, resource: str, statistic_id: Any, rate_id: Any = None) -> None:
+            if not isinstance(statistic_id, str) or not statistic_id:
+                return
+            rate = rate_id if isinstance(rate_id, str) and "." in rate_id else None
+            state = self.hass.states.get(statistic_id)
+            default_unit = {"electricity": "kWh", "gas": "m³", "water": "L", "heat": "kWh"}.get(resource, "")
+            unit = (state.attributes.get("unit_of_measurement") if state else None) or default_unit
+            items.append({
+                "id": statistic_id,
+                "name": name,
+                "resource": resource,
+                "unit": str(unit),
+                "rate_id": rate,
+                "rate_unit": "",
+                "hourly": [0.0] * 24,
+                "today": None,
+            })
+            if rate:
+                watched.add(rate)
+
+        sources = prefs.get("sources") if isinstance(prefs, dict) else None
+        devices = prefs.get("devices") if isinstance(prefs, dict) else None
+        if isinstance(sources, list):
+            for source in sources:
+                if not isinstance(source, dict):
+                    continue
+                resource = str(source.get("resource") or "electricity")
+                source_type = source.get("type")
+                name = str(source.get("name") or resource.title())
+                rate = source.get("stat_rate")
+                if source_type == "meter" and resource == "electricity":
+                    add_item(name + " import", resource, source.get("stat_energy_from"), rate)
+                    add_item(name + " export", resource, source.get("stat_energy_to"))
+                elif source_type == "production":
+                    add_item(name, resource, source.get("stat_energy_from"), rate)
+                elif source_type == "home":
+                    add_item(name, resource, source.get("stat_energy_to"), rate)
+                elif source_type == "storage":
+                    add_item(name + " discharged", resource, source.get("stat_energy_from"), rate)
+                    add_item(name + " charged", resource, source.get("stat_energy_to"))
+                else:
+                    add_item(name, resource, source.get("stat_energy_from"), rate)
+        if isinstance(devices, list):
+            for device in devices:
+                if isinstance(device, dict):
+                    add_item(str(device.get("name") or "Device"), str(device.get("resource") or "electricity"),
+                             device.get("stat_consumption"), device.get("stat_rate"))
+
+        statistic_ids = list(dict.fromkeys(item["id"] for item in items))
+        now = dt_util.now()
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        statistics: dict[str, Any] = {}
+        if statistic_ids and self.hass.services.has_service("recorder", "get_statistics"):
+            try:
+                result = await self.hass.services.async_call(
+                    "recorder", "get_statistics",
+                    {
+                        "statistic_ids": statistic_ids,
+                        "start_time": start.isoformat(),
+                        "end_time": now.isoformat(),
+                        "period": "hour",
+                        "types": ["change", "sum"],
+                    },
+                    blocking=True,
+                    return_response=True,
+                )
+                statistics = result.get("statistics", result) if isinstance(result, dict) else {}
+            except Exception as err:  # noqa: BLE001 - keep live values available when recorder statistics are unavailable
+                _LOGGER.debug("%s: couldn't read energy statistics: %s", self.entry.title, err)
+
+        for item in items:
+            rows = statistics.get(item["id"], [])
+            previous_sum = None
+            has_history = False
+            for row in rows if isinstance(rows, list) else []:
+                if not isinstance(row, dict):
+                    continue
+                stamp = dt_util.parse_datetime(str(row.get("start", "")))
+                if stamp is None:
+                    continue
+                local_stamp = dt_util.as_local(stamp)
+                if local_stamp.date() != start.date() or not 0 <= local_stamp.hour < 24:
+                    continue
+                change = _num(row.get("change"))
+                running_sum = _num(row.get("sum"))
+                if change is None and running_sum is not None and previous_sum is not None:
+                    change = running_sum - previous_sum
+                if running_sum is not None:
+                    previous_sum = running_sum
+                if change is not None:
+                    item["hourly"][local_stamp.hour] = round(change, 3)
+                    has_history = True
+            if has_history:
+                item["today"] = round(sum(item["hourly"]), 3)
+
+            rate_id = item.get("rate_id")
+            rate_state = self.hass.states.get(rate_id) if rate_id else None
+            if rate_state and (rate := _num(rate_state.state)) is not None:
+                item["current"] = round(rate, 2)
+                item["rate_unit"] = str(rate_state.attributes.get("unit_of_measurement") or "")
+            else:
+                item["current"] = None
+
+        self._energy_items = items
+        self._energy_watched = watched
+        self._energy_data = {"items": items, "updated": now.isoformat()}
+        self.push()
+
     def _phase(self) -> str:
         sun = self.hass.states.get("sun.sun")
         if not sun:
@@ -554,6 +695,18 @@ class ScreenManager:
             data.update(wx)
         if self.cameras:
             data["cameras"] = [{"i": i, "name": _short(self._cam_name(e))} for i, e in enumerate(self.cameras)]
+        if self.opts.get(OPT_ENERGY_DASHBOARD, False):
+            energy = dict(self._energy_data)
+            live_items = []
+            for item in self._energy_items:
+                live = dict(item)
+                state = self.hass.states.get(live.get("rate_id")) if live.get("rate_id") else None
+                current = _num(state.state) if state else None
+                live["current"] = round(current, 2) if current is not None else None
+                live["rate_unit"] = str(state.attributes.get("unit_of_measurement") or "") if state else ""
+                live_items.append(live)
+            energy["items"] = live_items
+            data["energy"] = energy
         when = self.opts.get(OPT_BUTTONS_WHEN)
         show_buttons = not when or (self.hass.states.get(when) and self.hass.states.get(when).state == "on")
         if show_buttons and self.buttons:
