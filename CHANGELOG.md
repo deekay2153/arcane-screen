@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.5.20-beta.1 (pre-release)
+## 0.1.5.20b1 (pre-release)
 
 - Added live screen-to-screen calls. The Main screen has a Call button; the other screen gets an Answer/Decline popup, and declining plays a short signal on the caller screen.
 - Added local Home Assistant signaling and peer-to-peer WebRTC audio for calls.
