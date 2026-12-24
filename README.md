@@ -60,7 +60,7 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Cameras | Optional list of camera entities. When configured, a camera button opens a page with four live camera previews at a time. Swipe or use the arrows to move between groups; tap a camera to enlarge it, then tap it again to return to the grid. |
 | Enable Energy dashboard page | Adds an Energy button to the main screen. Swipe through the electricity flow and hourly chart, live rates and battery state of charge/capacity, and separate hourly water and gas pages. It uses the sources configured in Home Assistant's Energy dashboard, including battery flows to and from the grid. |
 | Voice broadcast | Optional. Enter an HTTPS Home Assistant URL in Main screen options to enable it. When another Arcane Screen is configured, the Main screen shows a microphone button. Select recipients, choose 1–5 plays (defaults to 1 and remembers your last choice), record up to 60 seconds, then press Send. |
-| Screen calls | Optional. Configure the HTTPS Home Assistant origin on both screens. The phone button opens a live call; the called screen can answer or decline, and a decline plays a tone on the caller screen. |
+| Screen calls | Optional. Configure the HTTPS Home Assistant origin on both screens. The phone button opens a live call; the called screen rings every five seconds until answered or declined, and a decline plays a tone on the caller screen. |
 | Chips | Up to 8 entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
 | Big buttons | Up to 6 entities from any domain, shown in place of the week forecast. The Main screen uses its fixed two-column layout. Long-press a light button to open brightness, color-temperature, and color controls supported by that light. |
 | Show big buttons only while… | Optional on/off entity, for example a "babysitter mode" helper, so the buttons only appear when you want them. |
@@ -113,7 +113,7 @@ The **Reinstall PiPup APK** button downloads and checksum-verifies the integrati
 
 ### Screen calls
 
-Set **HTTPS Home Assistant URL for voice broadcast and calls** on both the calling and called screens. This enables microphone capture for each screen's own HTTPS origin and makes that screen available for calls. Tap the phone button on the Main screen and choose one screen. Arcane Screen wakes it, then its PiPup popup plays a short chime and shows the caller with **Answer** or **Decline**. Answer starts a live two-way audio call; either side can hang up. If the recipient declines, the caller hears a short decline tone. Calls require the screens to reach Home Assistant and each other on the local network; microphone access must have been granted by the Arcane PiPup install/update.
+Set **HTTPS Home Assistant URL for voice broadcast and calls** on both the calling and called screens. This enables microphone capture for each screen's own HTTPS origin and makes that screen available for calls. Tap the phone button on the Main screen and choose one screen. Arcane Screen wakes it, then PiPup rings every five seconds until the call is answered or declined. Answer starts a live two-way audio call; either side can hang up. If the recipient declines, the caller hears a short decline tone. Calls require the screens to reach Home Assistant and each other on the local network; microphone access must have been granted by the Arcane PiPup install/update.
 
 ### Button rows and script data
 

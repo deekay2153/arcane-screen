@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b23 (pre-release)
+
+- Lowered the main round action buttons to keep taps clear of Android's top notification edge.
+- Repeat the PiPup call chime every five seconds until the incoming call is answered or declined.
+
 ## 0.1.5.20b22 (pre-release)
 
 - Fall back to deriving Home consumption from configured energy flows when the Home meter has no hourly statistics.
