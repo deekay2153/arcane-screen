@@ -320,7 +320,7 @@ class Screen:
             raise ScreenError(f"Android didn't enable PiPup's overlay permission ({results[-1][:160]})")
 
     async def install_pipup(self, microphone_origin: str | None = None, *, force: bool = False) -> str:
-        """Download the pinned official PiPup release when needed (or forced), verify, install and start it.
+        """Download the pinned Arcane PiPup build when needed (or forced), verify, install and start it.
 
         Returns the installed version. PiPup's own update checks are switched off: updates come from this integration,
         one tested version at a time, so nobody has to tap Android's install prompt.

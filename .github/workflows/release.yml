@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - custom_components/arcane_screen/manifest.json
+      - tools/pipup-mic.patch
       - .github/workflows/release.yml
   workflow_dispatch:
 
@@ -31,7 +32,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "push" && "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
             previous_version="$(git show "${EVENT_BEFORE}:${MANIFEST}" | jq -er '.version | strings | select(length > 0)')"
             if [[ "$version" == "$previous_version" ]]; then
-              if git diff --quiet "$EVENT_BEFORE" "$GITHUB_SHA" -- .github/workflows/release.yml; then
+              if git diff --quiet "$EVENT_BEFORE" "$GITHUB_SHA" -- tools/pipup-mic.patch .github/workflows/release.yml; then
                 echo "Manifest version is unchanged ($version); no release is needed."
                 exit 0
               fi
@@ -39,15 +40,25 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Download official PiPup beta APK
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.version != ''
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+        if: steps.version.outputs.version != ''
+
+      - name: Build Arcane PiPup beta with audio-routing permission
         if: steps.version.outputs.version != ''
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 \
-            https://github.com/mhoogenbosch/PiPup/releases/download/v1.3.0-beta.1/PiPup.apk \
-            --output "$RUNNER_TEMP/PiPup.apk"
-          echo '2668c96166b4689ec444fd9cb0e9ca484742a4bacf1451b7033e426cf63a9e77  PiPup.apk' > "$RUNNER_TEMP/official.sha256"
-          (cd "$RUNNER_TEMP" && sha256sum --check official.sha256)
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          git clone --depth 1 --branch v1.3.0-beta.1 https://github.com/mhoogenbosch/PiPup.git "$RUNNER_TEMP/PiPup"
+          git -C "$RUNNER_TEMP/PiPup" apply "$GITHUB_WORKSPACE/tools/pipup-mic.patch"
+          cd "$RUNNER_TEMP/PiPup"
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/PiPup.apk"
           cd "$RUNNER_TEMP"
           sha256sum PiPup.apk > PiPup.apk.sha256
 

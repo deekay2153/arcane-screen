@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b9 (pre-release)
+
+- Rebuilt the PiPup v1.3.0-beta.1 source with `MODIFY_AUDIO_SETTINGS` declared for Android WebView microphone capture on intercom hardware.
+- Added `1.3.0-beta.1-arcane1` as the PiPup version so screens automatically replace the official-signed beta with this test build.
+
 ## 0.1.5.20b8 (pre-release)
 
 - Added a per-screen **Reinstall PiPup APK** button to reinstall the expected APK even when its version already matches.
