@@ -6,7 +6,7 @@
   var caller = document.getElementById('caller'), status = document.getElementById('status');
   var answerButton = document.getElementById('answer'), declineButton = document.getElementById('decline');
   var hangupButton = document.getElementById('hangup'), remote = document.getElementById('remote');
-  var pc = null, stream = null, sequence = 0, polling = false, stopping = false, returnUrl = '', pendingOffer = null;
+  var pc = null, stream = null, sequence = 0, polling = false, stopping = false, returnUrl = '', pendingOffer = null, callConnected = false;
 
   function signal(type, data) {
     return fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -34,9 +34,12 @@
   function ensurePeer() {
     if (pc) return;
     pc = new RTCPeerConnection({ iceServers: [] });
-    pc.ontrack = function (event) { remote.srcObject = event.streams[0]; remote.play().catch(function () {}); };
+    pc.ontrack = function (event) {
+      remote.srcObject = event.streams[0]; remote.play().catch(function () {});
+      callConnected = true; status.textContent = 'Call in progress';
+    };
     pc.onconnectionstatechange = function () {
-      if (pc && pc.connectionState === 'connected') status.textContent = 'Connected';
+      if (pc && pc.connectionState === 'connected') { callConnected = true; status.textContent = 'Call in progress'; }
     };
     stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
   }
@@ -63,7 +66,7 @@
         returnToDashboard(1300); return;
       }
       if (data.state === 'accepted') {
-        status.textContent = 'Connecting…';
+        status.textContent = callConnected ? 'Call in progress' : 'Connecting…';
         answerButton.classList.add('hidden'); declineButton.classList.add('hidden'); hangupButton.classList.remove('hidden');
       }
       (data.messages || []).forEach(function (message) {

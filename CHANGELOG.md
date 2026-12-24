@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b18 (pre-release)
+
+- Call screens now show “Call in progress” after the audio connection is established instead of reverting to “Connecting…”.
+
 ## 0.1.5.20b17 (pre-release)
 
 - Added an automatic, non-restarting PiPup memory trim option. It checks every 10 minutes, runs only above a memory threshold, skips calls, and has a 30-minute cooldown.

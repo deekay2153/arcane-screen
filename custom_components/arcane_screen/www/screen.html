@@ -996,7 +996,9 @@ function pollLiveCall() {
       callBeep(); setTimeout(stopLiveCall, 1800); return;
     }
     if (data.state === 'ended') { stopLiveCall(); return; }
-    el('callLiveStatus').textContent = data.state === 'accepted' ? 'Connecting…' : 'Ringing…';
+    el('callLiveStatus').textContent = data.state === 'accepted'
+      ? (call.mediaConnected || call.pc.connectionState === 'connected' ? 'Call in progress' : 'Connecting…')
+      : 'Ringing…';
     call.timer = setTimeout(pollLiveCall, 450);
   }).catch(function () {
     if (liveCall === call) { el('callLiveStatus').textContent = 'Connection lost'; call.timer = setTimeout(stopLiveCall, 1800); }
@@ -1023,14 +1025,19 @@ function beginCall() {
     var actMarker = ACT.indexOf('/act/');
     if (actMarker < 0) throw new Error('Could not build the call connection URL.');
     var url = ACT.slice(0, actMarker) + '/call-session/' + encodeURIComponent(ready.result.call) + '/' + encodeURIComponent(ready.result.token);
-    var call = liveCall = { url: url, stream: ready.stream, target: targetName, after: 0, stopped: false, pc: null, timer: null };
+    var call = liveCall = { url: url, stream: ready.stream, target: targetName, after: 0, stopped: false, pc: null, timer: null, mediaConnected: false };
     el('callLiveName').textContent = targetName;
     el('callLiveStatus').textContent = 'Ringing…';
     el('callLive').classList.remove('hidden');
     call.pc = new RTCPeerConnection({ iceServers: [] });
-    call.pc.ontrack = function (event) { el('callRemoteAudio').srcObject = event.streams[0]; el('callRemoteAudio').play().catch(function () {}); };
+    call.pc.ontrack = function (event) {
+      el('callRemoteAudio').srcObject = event.streams[0]; el('callRemoteAudio').play().catch(function () {});
+      call.mediaConnected = true; el('callLiveStatus').textContent = 'Call in progress';
+    };
     call.pc.onconnectionstatechange = function () {
-      if (liveCall === call && call.pc.connectionState === 'connected') el('callLiveStatus').textContent = 'Connected';
+      if (liveCall === call && call.pc.connectionState === 'connected') {
+        call.mediaConnected = true; el('callLiveStatus').textContent = 'Call in progress';
+      }
     };
     ready.stream.getTracks().forEach(function (track) { call.pc.addTrack(track, ready.stream); });
     return call.pc.createOffer().then(function (offer) { return call.pc.setLocalDescription(offer); })
