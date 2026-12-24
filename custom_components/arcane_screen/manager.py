@@ -195,7 +195,10 @@ class ScreenManager:
         return out
 
     def page_url(self) -> str:
-        base = self.entry.data[CONF_HA_URL].rstrip("/")
+        # If voice/calls use a secure origin, load the dashboard from that same origin too.
+        # WebView only exposes getUserMedia on the page's actual HTTPS origin; a separate
+        # HTTPS microphone allow-list cannot make a dashboard loaded over HTTP secure.
+        base = (self.broadcast_url or self.entry.data[CONF_HA_URL]).rstrip("/")
         eid = self.entry.entry_id
         feed = FEED_URL.format(key=self.key, screen=eid)
         act = ACT_URL.format(key=self.key, screen=eid)

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.20b11"
+VERSION = "0.1.5.20b12"
 
 # Pinned Arcane PiPup build; source is upstream with the small microphone audio-routing manifest patch.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b12 (pre-release)
+
+- Load the dashboard from the configured HTTPS broadcast/call origin so WebView microphone access uses the same secure origin as PiPup's allow-list.
+
 ## 0.1.5.20b11 (pre-release)
 
 - Added **Send again** after a broadcast so the same recorded clip can be replayed without recording again.
