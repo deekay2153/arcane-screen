@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b8 (pre-release)
+
+- Added a per-screen **Reinstall PiPup APK** button to reinstall the expected APK even when its version already matches.
+
 ## 0.1.5.20b7 (pre-release)
 
 - Added a per-screen **Apply PiPup permissions** button to reapply Android microphone, notification, and overlay permissions over ADB without restarting PiPup.

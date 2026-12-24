@@ -319,15 +319,15 @@ class Screen:
         if "system_alert_window: allow" not in results[-1].lower():
             raise ScreenError(f"Android didn't enable PiPup's overlay permission ({results[-1][:160]})")
 
-    async def install_pipup(self, microphone_origin: str | None = None) -> str:
-        """Download the pinned official PiPup release, verify it, grant permissions and start it.
+    async def install_pipup(self, microphone_origin: str | None = None, *, force: bool = False) -> str:
+        """Download the pinned official PiPup release when needed (or forced), verify, install and start it.
 
         Returns the installed version. PiPup's own update checks are switched off: updates come from this integration,
         one tested version at a time, so nobody has to tap Android's install prompt.
         """
         await self.check_android()
         current = await self.pipup_installed_version()
-        if current != PIPUP_VERSION:
+        if force or current != PIPUP_VERSION:
             r = await get_async_client(self.hass).get(PIPUP_APK_URL, follow_redirects=True, timeout=120)
             if r.status_code != 200:
                 raise ScreenError(f"Couldn't download PiPup {PIPUP_VERSION} from GitHub (HTTP {r.status_code})")

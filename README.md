@@ -105,6 +105,8 @@ Each screen device includes a **PiPup diagnostics** sensor. Its state reports wh
 
 Each screen device also has an **Apply PiPup permissions** button under diagnostic controls. Press it to reapply the Android permissions over ADB without restarting PiPup or Home Assistant. It can only grant permissions declared by the installed APK.
 
+The **Reinstall PiPup APK** button downloads and checksum-verifies the integration's expected PiPup APK, installs it, reapplies permissions, and restarts PiPup. If Android requires replacing an APK signed by a different certificate, PiPup's local app data is reset.
+
 ### Screen calls
 
 Set **HTTPS Home Assistant URL for voice broadcast and calls** on both the calling and called screens. This enables microphone capture for each screen's own HTTPS origin and makes that screen available for calls. Tap the phone button on the Main screen and choose one screen. Its PiPup popup shows the caller and offers **Answer** or **Decline**. Answer starts a live two-way audio call; either side can hang up. If the recipient declines, the caller hears a short decline tone. Calls require the screens to reach Home Assistant and each other on the local network; microphone access must have been granted by the Arcane PiPup install/update.

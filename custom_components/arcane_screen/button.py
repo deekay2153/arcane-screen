@@ -15,7 +15,8 @@ from .manager import ScreenManager
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
-    add([ApplyPipupPermissionsButton(hass.data[DOMAIN][entry.entry_id])])
+    mgr = hass.data[DOMAIN][entry.entry_id]
+    add([ApplyPipupPermissionsButton(mgr), ReinstallPipupButton(mgr)])
 
 
 class ApplyPipupPermissionsButton(ButtonEntity):
@@ -36,3 +37,23 @@ class ApplyPipupPermissionsButton(ButtonEntity):
             await self.mgr.screen.ensure_pipup_permissions()
         except ScreenError as err:
             raise HomeAssistantError(f"Couldn't apply PiPup permissions: {err}") from err
+
+
+class ReinstallPipupButton(ButtonEntity):
+    """Install the exact PiPup APK shipped with the current integration release."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "reinstall_pipup"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:package-up"
+
+    def __init__(self, mgr: ScreenManager) -> None:
+        self.mgr = mgr
+        self._attr_unique_id = f"{mgr.entry.entry_id}_reinstall_pipup"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mgr.entry.entry_id)})
+
+    async def async_press(self) -> None:
+        try:
+            await self.mgr.screen.install_pipup(self.mgr.microphone_origin, force=True)
+        except ScreenError as err:
+            raise HomeAssistantError(f"Couldn't reinstall PiPup: {err}") from err

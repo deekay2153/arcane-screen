@@ -229,6 +229,9 @@
     "button": {
       "apply_pipup_permissions": {
         "name": "Apply PiPup permissions"
+      },
+      "reinstall_pipup": {
+        "name": "Reinstall PiPup APK"
       }
     },
     "sensor": {
