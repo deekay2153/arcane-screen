@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b28 (pre-release)
+
+- Fix PiPup launcher taps when Android reuses an existing activity. Verified on device 0.71: tapping the app returns to the Arcane dashboard.
+
 ## 0.1.5.20b27 (pre-release)
 
 - Tapping the PiPup launcher icon now returns to the saved Arcane dashboard. Added `arcane_screen.open_pipup_app_settings` to open PiPup's own status and permission screen when needed. This release requires PiPup `1.3.0-arcane2`.
