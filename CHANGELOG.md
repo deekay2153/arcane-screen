@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.1.5.20b24 (pre-release)
+## 0.1.5.20b25 (pre-release)
 
 - Lowered the main round action buttons to keep taps clear of Android's top notification edge.
-- Keep the incoming call popup open instead of dismissing and recreating it to replay the PiPup chime. Repeating sound still needs sound-only playback support in PiPup.
+- Repeat the incoming PiPup chime through a sound-only endpoint, keeping the call popup open; stop ringing on answer or decline. This requires the matching PiPup app update.
 - Derive the Home consumed value from the configured energy flows when no Home meter has data.
 - Show only electricity live-rate cards on Energy now, with Grid first; water and gas stay on their own pages.
 - Convert recorder statistics into the displayed water and gas units separately.

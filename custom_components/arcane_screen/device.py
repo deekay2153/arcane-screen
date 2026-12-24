@@ -101,6 +101,28 @@ class Screen:
             _LOGGER.debug("show on %s failed: %s", self.host, err)
             return False
 
+    async def play_chime(self) -> bool:
+        """Play PiPup's built-in chime without changing any popup."""
+        try:
+            response = await get_async_client(self.hass).post(
+                f"{self._base}/sound", params={"sound": "default"}, timeout=5
+            )
+            return response.status_code < 300
+        except httpx.HTTPError as err:
+            _LOGGER.debug("sound-only playback on %s failed: %s", self.host, err)
+            return False
+
+    async def stop_chime(self) -> bool:
+        """Stop a sound started through PiPup's sound-only endpoint."""
+        try:
+            response = await get_async_client(self.hass).post(
+                f"{self._base}/sound", params={"action": "stop"}, timeout=5
+            )
+            return response.status_code < 300
+        except httpx.HTTPError as err:
+            _LOGGER.debug("stopping sound on %s failed: %s", self.host, err)
+            return False
+
     async def wake(self) -> bool:
         """Turn the screen on through PiPup before showing an incoming call."""
         try:

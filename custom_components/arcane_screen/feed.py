@@ -48,15 +48,26 @@ BROADCAST_AUDIO_TTL = 360
 BROADCAST_AUDIO_MAX = 8 * 1024 * 1024
 _AUDIO_TYPES = {"audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/x-wav"}
 CALL_TTL = 7200
+CALL_RING_INTERVAL = 3
 
 
 def _call_sessions(hass: Any) -> dict[str, dict[str, Any]]:
     return hass.data.setdefault(f"{DOMAIN}_calls", {})
 
 
+def _stop_call_chime(hass: Any, session: dict[str, Any]) -> None:
+    task = session.get("ring_task")
+    if task and task is not asyncio.current_task() and not task.done():
+        task.cancel()
+    callee = _managers_for_hass(hass).get(session["callee"])
+    if callee:
+        hass.async_create_task(callee.screen.stop_chime())
+
+
 def _finish_call(hass: Any, session: dict[str, Any], state: str) -> None:
     session["state"] = state
     session["updated"] = time.monotonic()
+    _stop_call_chime(hass, session)
     managers = _managers_for_hass(hass)
     for screen_id in (session["caller"], session["callee"]):
         if screen_id in managers:
@@ -376,6 +387,8 @@ class CallStartView(HomeAssistantView):
             "state": "ringing",
             "sequence": 0,
             "messages": [],
+            "ring_lock": asyncio.Lock(),
+            "ring_task": None,
         }
         _call_sessions(request.app[KEY_HASS])[call_id] = session
         caller.in_call = callee.in_call = True
@@ -395,7 +408,26 @@ class CallStartView(HomeAssistantView):
             _finish_call(request.app[KEY_HASS], session, "ended")
             _call_sessions(request.app[KEY_HASS]).pop(call_id, None)
             return web.json_response({"error": "unreachable"}, status=502)
+        session["ring_task"] = asyncio.create_task(_repeat_call_chime(callee, session))
         return web.json_response({"call": call_id, "token": token, "target": callee.entry.title})
+
+
+async def _repeat_call_chime(callee: ScreenManager, session: dict[str, Any]) -> None:
+    """Repeat PiPup's native chime without rebuilding the incoming-call popup."""
+    try:
+        while session["state"] == "ringing":
+            await asyncio.sleep(CALL_RING_INTERVAL)
+            async with session["ring_lock"]:
+                if session["state"] != "ringing":
+                    return
+                if not await callee.screen.play_chime():
+                    _LOGGER.warning(
+                        "%s: PiPup did not accept sound-only playback; repeat ringing needs an app build with POST /sound",
+                        callee.entry.title,
+                    )
+                    return
+    except asyncio.CancelledError:
+        return
 
 
 class CallSessionView(HomeAssistantView):
@@ -467,9 +499,16 @@ class CallSessionView(HomeAssistantView):
 
         hass = request.app[KEY_HASS]
         if kind == "accept" and role == "callee":
-            if session["state"] != "ringing":
-                return web.json_response({"error": "invalid_state"}, status=409)
-            session["state"] = "accepted"
+            async with session["ring_lock"]:
+                if session["state"] != "ringing":
+                    return web.json_response({"error": "invalid_state"}, status=409)
+                session["state"] = "accepted"
+                ring_task = session.get("ring_task")
+                if ring_task and not ring_task.done():
+                    ring_task.cancel()
+            callee = _managers_for_hass(hass).get(session["callee"])
+            if callee:
+                await callee.screen.stop_chime()
         elif kind == "decline" and role == "callee":
             if session["state"] != "ringing":
                 return web.json_response({"error": "invalid_state"}, status=409)
