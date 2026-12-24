@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b15 (pre-release)
+
+- Make incoming calls play PiPup's built-in chime by recreating the dashboard popup before showing the call page. PiPup does not replay a sound when updating an existing popup in place.
+
 ## 0.1.5.20b14 (pre-release)
 
 - Fixed live calls failing after the target screen rang. The caller's signaling URL now drops the dashboard-only screen key and ID when switching to the call-session endpoint.

@@ -385,7 +385,13 @@ class CallStartView(HomeAssistantView):
         )
         width = int(callee.opts.get("width", 1024))
         height = int(callee.opts.get("height", 600))
-        if not await callee.screen.wake() or not await callee.screen.show(call_url, width, height, sound="default"):
+        if not await callee.screen.wake():
+            _finish_call(request.app[KEY_HASS], session, "ended")
+            _call_sessions(request.app[KEY_HASS]).pop(call_id, None)
+            return web.json_response({"error": "unreachable"}, status=502)
+        # PiPup intentionally doesn't replay a popup sound when updating the same popup id in place.
+        # Remove the dashboard popup first so the incoming call is a fresh popup and its chime plays.
+        if not await callee.screen.dismiss() or not await callee.screen.show(call_url, width, height, sound="default"):
             _finish_call(request.app[KEY_HASS], session, "ended")
             _call_sessions(request.app[KEY_HASS]).pop(call_id, None)
             return web.json_response({"error": "unreachable"}, status=502)
