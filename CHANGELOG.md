@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b10 (pre-release)
+
+- Refresh PiPup diagnostics immediately when the sensor is added, and expose its last-check timestamp.
+
 ## 0.1.5.20b9 (pre-release)
 
 - Rebuilt the PiPup v1.3.0-beta.1 source with `MODIFY_AUDIO_SETTINGS` declared for Android WebView microphone capture on intercom hardware.

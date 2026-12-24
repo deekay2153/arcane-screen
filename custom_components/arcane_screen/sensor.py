@@ -10,6 +10,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, PIPUP_VERSION, SIGNAL_STATUS, VERSION
 from .device import ScreenError
@@ -83,14 +84,21 @@ class PipupDiagnosticsSensor(SensorEntity):
     def __init__(self, mgr: ScreenManager) -> None:
         self.mgr = mgr
         self._diagnostics: dict = {"state": "unknown"}
+        self._last_checked: str | None = None
         self._attr_unique_id = f"{mgr.entry.entry_id}_pipup_diagnostics"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mgr.entry.entry_id)})
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        await self.async_update()
+        self.async_write_ha_state()
 
     async def async_update(self) -> None:
         try:
             self._diagnostics = await self.mgr.screen.pipup_diagnostics()
         except ScreenError:
             self._diagnostics = {"state": "unavailable"}
+        self._last_checked = dt_util.utcnow().isoformat()
 
     @property
     def native_value(self) -> str:
@@ -98,4 +106,7 @@ class PipupDiagnosticsSensor(SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict:
-        return {key: value for key, value in self._diagnostics.items() if key != "state"}
+        return {
+            **{key: value for key, value in self._diagnostics.items() if key != "state"},
+            "last_checked": self._last_checked,
+        }
