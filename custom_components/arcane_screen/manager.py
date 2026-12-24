@@ -38,6 +38,7 @@ from .const import (
     WELCOME_MAX_CAMERAS,
     DEFAULT_HEIGHT,
     DEFAULT_RESTART_TIME,
+    DEFAULT_RESTART_ENABLED,
     DEFAULT_RETURN_MIN,
     DEFAULT_WIDTH,
     FEED_URL,
@@ -67,6 +68,7 @@ from .const import (
     ENTRANCE_CLASSES,
     OPT_HEIGHT,
     OPT_RESTART_TIME,
+    OPT_RESTART_ENABLED,
     OPT_RETURN_MIN,
     OPT_WEATHER,
     OPT_WEATHER_HOURLY,
@@ -227,8 +229,9 @@ class ScreenManager:
         self._unsubs.append(async_track_time_interval(self.hass, self._watchdog, WATCHDOG))
         self._unsubs.append(async_track_time_interval(self.hass, self._refresh_forecast, timedelta(minutes=30)))
         self._unsubs.append(async_track_time_interval(self.hass, self._refresh_events, timedelta(minutes=15)))
-        hh, mm, ss = (int(x) for x in str(self.opts.get(OPT_RESTART_TIME, DEFAULT_RESTART_TIME)).split(":"))
-        self._unsubs.append(async_track_time_change(self.hass, self._nightly, hour=hh, minute=mm, second=ss))
+        if self.opts.get(OPT_RESTART_ENABLED, DEFAULT_RESTART_ENABLED):
+            hh, mm, ss = (int(x) for x in str(self.opts.get(OPT_RESTART_TIME, DEFAULT_RESTART_TIME)).split(":"))
+            self._unsubs.append(async_track_time_change(self.hass, self._nightly, hour=hh, minute=mm, second=ss))
         call = self.opts.get(OPT_CALL)
         if call and (st := self.hass.states.get(call)):
             self.in_call = self._is_call(st)

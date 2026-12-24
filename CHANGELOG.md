@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5.20b16 (pre-release)
+
+- Added a per-screen toggle for the nightly PiPup restart; existing screens keep the current enabled default and 03:30 time.
+- Added a PiPup memory diagnostic sensor with process PSS and Android available-memory attributes.
+
 ## 0.1.5.20b15 (pre-release)
 
 - Make incoming calls play PiPup's built-in chime by recreating the dashboard popup before showing the call page. PiPup does not replay a sound when updating an existing popup in place.

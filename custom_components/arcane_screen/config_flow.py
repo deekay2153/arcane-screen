@@ -25,6 +25,7 @@ from .const import (
     CONF_PLATFORM,
     DEFAULT_ADB_PORT,
     DEFAULT_HEIGHT,
+    DEFAULT_RESTART_ENABLED,
     DEFAULT_RESTART_TIME,
     DEFAULT_RETURN_MIN,
     DEFAULT_WIDTH,
@@ -55,6 +56,7 @@ from .const import (
     OPT_OPEN_ENTRANCES,
     OPT_HEIGHT,
     OPT_RESTART_TIME,
+    OPT_RESTART_ENABLED,
     OPT_RETURN_MIN,
     OPT_WEATHER,
     OPT_WEATHER_HOURLY,
@@ -164,7 +166,11 @@ class ArcaneScreenFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=self.data[CONF_NAME],
             data=data,
-            options={OPT_RESTART_TIME: DEFAULT_RESTART_TIME, OPT_RETURN_MIN: DEFAULT_RETURN_MIN},
+            options={
+                OPT_RESTART_ENABLED: DEFAULT_RESTART_ENABLED,
+                OPT_RESTART_TIME: DEFAULT_RESTART_TIME,
+                OPT_RETURN_MIN: DEFAULT_RETURN_MIN,
+            },
         )
 
     @staticmethod
@@ -911,6 +917,7 @@ class ArcaneScreenOptions(OptionsFlow):
                 vol.Required(OPT_OPEN_ENTRANCES, default=o.get(OPT_OPEN_ENTRANCES, False)): bool,
                 vol.Optional(OPT_BROADCAST_URL, default=existing_broadcast_url): str,
                 vol.Required(OPT_RETURN_MIN, default=o.get(OPT_RETURN_MIN, DEFAULT_RETURN_MIN)): vol.All(vol.Coerce(int), vol.Range(min=1, max=240)),
+                vol.Required(OPT_RESTART_ENABLED, default=o.get(OPT_RESTART_ENABLED, DEFAULT_RESTART_ENABLED)): bool,
                 vol.Required(OPT_RESTART_TIME, default=o.get(OPT_RESTART_TIME, DEFAULT_RESTART_TIME)): selector.TimeSelector(),
                 vol.Required(OPT_WIDTH, default=o.get(OPT_WIDTH, DEFAULT_WIDTH)): vol.Coerce(int),
                 vol.Required(OPT_HEIGHT, default=o.get(OPT_HEIGHT, DEFAULT_HEIGHT)): vol.Coerce(int),

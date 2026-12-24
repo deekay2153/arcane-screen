@@ -1,9 +1,9 @@
-"""One status sensor per screen: showing / hidden / in_call / reconnecting / offline."""
+"""Screen status and diagnostic sensors for PiPup and Android resources."""
 from __future__ import annotations
 
 from datetime import timedelta
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -23,7 +23,7 @@ SCAN_INTERVAL = timedelta(minutes=5)
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     mgr = hass.data[DOMAIN][entry.entry_id]
-    add([StatusSensor(mgr), PipupDiagnosticsSensor(mgr)])
+    add([StatusSensor(mgr), PipupDiagnosticsSensor(mgr), PipupMemorySensor(mgr)])
 
 
 class StatusSensor(SensorEntity):
@@ -108,5 +108,50 @@ class PipupDiagnosticsSensor(SensorEntity):
     def extra_state_attributes(self) -> dict:
         return {
             **{key: value for key, value in self._diagnostics.items() if key != "state"},
+            "last_checked": self._last_checked,
+        }
+
+
+class PipupMemorySensor(SensorEntity):
+    """PiPup PSS and available device RAM, refreshed over ADB every five minutes."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "pipup_memory"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_native_unit_of_measurement = "MB"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, mgr: ScreenManager) -> None:
+        self.mgr = mgr
+        self._stats: dict[str, float | None] = {}
+        self._last_checked: str | None = None
+        self._attr_unique_id = f"{mgr.entry.entry_id}_pipup_memory"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mgr.entry.entry_id)})
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        await self.async_update()
+        self.async_write_ha_state()
+
+    async def async_update(self) -> None:
+        try:
+            self._stats = await self.mgr.screen.pipup_memory_stats()
+        except ScreenError:
+            self._stats = {}
+        self._last_checked = dt_util.utcnow().isoformat()
+
+    @property
+    def available(self) -> bool:
+        return "pipup_pss_mb" in self._stats
+
+    @property
+    def native_value(self) -> float | None:
+        return self._stats.get("pipup_pss_mb")
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {
+            **{key: value for key, value in self._stats.items() if key != "pipup_pss_mb"},
             "last_checked": self._last_checked,
         }

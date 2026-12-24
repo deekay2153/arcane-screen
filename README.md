@@ -67,7 +67,7 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | 24-hour clock | |
 | Let chips open gates, garage doors and doors | Off by default: covers that are a gate, garage door or door show their state but have no Open/Close buttons. See *Who can control what* below before turning it on. |
 | Come back after (minutes) | The exit button hides the dashboard; it returns by itself after this long. |
-| Nightly PiPup restart | See below. Default 03:30. Skipped if a call is in progress. |
+| Restart PiPup nightly / restart time | Optional nightly restart, enabled by default at 03:30. Skipped if a call is in progress. |
 | Width / height | The screen's size (default 1024×600). The page is designed for 1024×600. |
 
 The options open on a small menu: **Main screen** holds everything above, **Pages** holds the extra screens below.
@@ -102,6 +102,8 @@ Tap the microphone button, select one or more other configured screens, choose h
 Arcane Screen uses the official PiPup v1.3.0-beta.2 APK. This release includes `MODIFY_AUDIO_SETTINGS`, which Android WebView needs for microphone capture on some intercom hardware. PiPup restricts WebView microphone access to the configured HTTPS origin. During install/update, Arcane Screen grants microphone access and its Android audio/overlay permissions over ADB; on Android 13 and newer it also grants notification permission. PiPup notification channels remain controlled in Android Settings. Arcane's release includes the official APK and a SHA-256 checksum. Existing Arcane-patched beta.1 installs will be replaced; Android may require one uninstall/reinstall because the official APK has a different signing certificate, which resets PiPup's local app data.
 
 Each screen device includes a **PiPup diagnostics** sensor. Its state reports whether the installed APK and required permissions are OK; attributes show the installed/expected versions and microphone, audio-routing, overlay, and Android notification permission states. It refreshes every five minutes.
+
+Each screen also has a **PiPup memory** diagnostic sensor. Its value is PiPup's proportional set size (PSS) in MB; attributes include total and available device RAM and the system-used percentage. It refreshes every five minutes and can help you decide whether the nightly restart is still useful on your screen. PiPup's current API has no cache-clear operation, and clearing a WebView cache would not reliably reclaim memory held by a running process.
 
 Each screen device also has an **Apply PiPup permissions** button under diagnostic controls. Press it to reapply the Android permissions over ADB without restarting PiPup or Home Assistant. It can only grant permissions declared by the installed APK.
 

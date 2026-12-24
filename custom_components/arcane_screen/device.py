@@ -1,11 +1,11 @@
-"""Talking to one screen: PiPup's HTTP API, ADB (install, permissions, nightly restart) and, on Hikvision indoor
+"""Talking to one screen: PiPup's HTTP API, ADB (install, permissions, optional nightly restart) and, on Hikvision indoor
 stations, the ISAPI call that switches ADB on.
 
 Hard-won rules from the screens this was built on:
 - Shell commands are sent as ONE string through adb-shell, never through a local shell, so quoting can't split them
   into extra commands (a stray word once started a second copy of the intercom's own core process).
-- PiPup grows by several hundred MB a day on these 2 GB screens; above ~90% memory Hikvision's software restarts
-  itself every few seconds. So PiPup is restarted every night, and only when no call is in progress.
+- PiPup can grow by several hundred MB a day on these 2 GB screens; above ~90% memory Hikvision's software restarts
+  itself every few seconds. A nightly PiPup restart is enabled by default and can be disabled per screen.
 """
 from __future__ import annotations
 
@@ -302,6 +302,31 @@ class Screen:
             "overlay_appop": overlay_mode,
             "overlay_access": overlay_ok,
             "notification_permission": notification_permission,
+        }
+
+    async def pipup_memory_stats(self) -> dict[str, float | None]:
+        """Read PiPup proportional memory and Android system RAM from ADB."""
+        process_memory, system_memory = await self.adb(
+            f"dumpsys meminfo {PIPUP_PACKAGE}",
+            "cat /proc/meminfo",
+        )
+        pss_match = re.search(r"^\s*TOTAL\s+(\d+)\b", process_memory, re.MULTILINE)
+        values = {
+            key: int(value)
+            for key, value in re.findall(r"^(MemTotal|MemAvailable|MemFree):\s*(\d+)\s+kB", system_memory, re.MULTILINE)
+        }
+        total_kb = values.get("MemTotal")
+        available_kb = values.get("MemAvailable")
+        if not pss_match or not total_kb:
+            raise ScreenError("Android didn't return PiPup or system memory information")
+        pss_kb = int(pss_match.group(1))
+        return {
+            "pipup_pss_mb": round(pss_kb / 1024, 1),
+            "system_ram_total_mb": round(total_kb / 1024, 1),
+            "system_ram_available_mb": round(available_kb / 1024, 1) if available_kb is not None else None,
+            "system_ram_used_percent": (
+                round((total_kb - available_kb) * 100 / total_kb, 1) if available_kb is not None else None
+            ),
         }
 
     async def configure_pipup_microphone(self, origin: str) -> None:

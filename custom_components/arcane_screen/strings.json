@@ -166,7 +166,8 @@
           "open_entrances": "Let chips open gates, garage doors and doors (anyone who can reach the screen's network could)",
           "broadcast_url": "HTTPS Home Assistant URL for voice broadcast and calls (optional)",
           "return_minutes": "Come back this many minutes after the exit button",
-          "restart_time": "Nightly PiPup restart time",
+          "restart_enabled": "Restart PiPup nightly",
+          "restart_time": "Nightly PiPup restart time (when enabled)",
           "width": "Screen width (px)",
           "height": "Screen height (px)"
         }
@@ -254,6 +255,9 @@
           "unknown": "Unknown",
           "unavailable": "Unavailable"
         }
+      },
+      "pipup_memory": {
+        "name": "PiPup memory"
       }
     }
   },
