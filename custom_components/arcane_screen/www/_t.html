@@ -182,6 +182,12 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 /* ---------- popouts ---------- */
 #pop { position: absolute; inset: 0; z-index: 20; background: rgba(4, 6, 20, .5); display: flex; align-items: center; justify-content: center; }
 #broadcast { position: absolute; inset: 0; z-index: 22; background: rgba(4, 6, 20, .58); display: flex; align-items: center; justify-content: center; }
+#callPicker { position: absolute; inset: 0; z-index: 23; background: rgba(4, 6, 20, .62); display: flex; align-items: center; justify-content: center; }
+#callCard { width: 560px; max-height: 500px; padding: 22px; box-sizing: border-box; border-radius: 28px; overflow: auto; }
+#callLive { position: absolute; inset: 0; z-index: 24; background: rgba(4, 6, 20, .72); display: flex; align-items: center; justify-content: center; }
+#callLiveCard { width: 440px; padding: 30px; text-align: center; border-radius: 28px; }
+#callLiveName { font-size: 30px; font-weight: 700; margin: 10px 0; }
+#callLiveStatus { color: var(--mut); min-height: 24px; }
 #broadcastCard { width: 620px; max-height: 520px; padding: 22px; box-sizing: border-box; border-radius: 28px; overflow: auto; }
 .bhead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 24px; font-weight: 700; }
 .bhead b { flex: 1; }
@@ -196,6 +202,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .baction:disabled { opacity: .42; }
 .bactions .spacer { flex: 1; }
 #broadcastOpen { color: #fff; }
+#callOpen { color: #fff; }
 #pop.warm { opacity: .004; pointer-events: none; }
 .popcard { width: 640px; border-radius: 30px; overflow: hidden; }
 #popCard { will-change: transform, opacity; }
@@ -357,6 +364,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
     <div class="rb glass pill" data-pop="walls"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 15-4.5-4.5L7 20"/></svg></div>
     <div class="rb glass pill hidden" id="cameraOpen" aria-label="Open cameras"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h-4L8 8H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="14" r="3"/></svg></div>
     <div class="rb glass pill hidden" id="broadcastOpen" aria-label="Voice broadcast"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></div>
+    <div class="rb glass pill hidden" id="callOpen" aria-label="Call another screen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.7a2 2 0 0 1-.6 1.8L7.7 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.8-.6l2.7.5a2 2 0 0 1 1.7 1.8z"/></svg></div>
     <div class="rb glass pill" id="exit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></div>
   </div>
   <div id="broadcast" class="hidden">
@@ -367,6 +375,8 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
       <div class="bactions"><button class="baction record" id="broadcastRecord">Record voice</button><button class="baction" id="broadcastStop" disabled>Stop</button><span class="spacer"></span><button class="baction primary" id="broadcastSend" disabled>Send</button></div>
     </div>
   </div>
+  <div id="callPicker" class="hidden"><div class="glass" id="callCard"><div class="bhead"><span>Call a screen</span><b></b><div class="rb glass pill" id="callClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg></div></div><div class="btargets" id="callTargets"></div><div class="bstatus" id="callPickerStatus">Choose a screen to start a live call.</div><div class="bactions"><span class="spacer"></span><button class="baction primary" id="callStart">Call</button></div></div></div>
+  <div id="callLive" class="hidden"><div class="glass" id="callLiveCard"><div id="callLiveName"></div><div id="callLiveStatus">Connecting…</div><div class="bactions" style="justify-content:center"><button class="baction record" id="callHangup">Hang up</button></div></div><audio id="callRemoteAudio" autoplay></audio></div>
   <div id="tapfx"></div>
   <div id="pop" class="hidden"><div class="glass popcard" id="popCard"><div class="pscroll" id="popScroll"><div class="pbody" id="popBody"></div></div></div></div>
   <div id="welcome" class="hidden">
@@ -877,6 +887,135 @@ function sendBroadcastClip() {
     })
     .catch(function () { el('broadcastStatus').textContent = 'Could not send the voice message. Check the Home Assistant connection and try again.'; el('broadcastSend').disabled = false; });
 }
+var liveCall = null;
+var callAudioContext = null;
+function unlockCallAudio() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && !callAudioContext) callAudioContext = new AC();
+    if (callAudioContext && callAudioContext.state === 'suspended') callAudioContext.resume();
+  } catch (err) { /* older WebViews may not expose Web Audio */ }
+}
+function openCallPicker() {
+  var targets = CUR && CUR.call_targets || [];
+  if (!targets.length || liveCall) return;
+  el('callTargets').innerHTML = targets.map(function (target) {
+    return '<label class="btarget"><input type="radio" name="callTarget" value="' + esc(target.id) + '"><span>' + esc(target.name) + '</span></label>';
+  }).join('');
+  el('callPickerStatus').textContent = 'Choose a screen to start a live call.';
+  el('callStart').disabled = true;
+  el('callPicker').classList.remove('hidden');
+  glassify();
+}
+function closeCallPicker() { el('callPicker').classList.add('hidden'); }
+function waitIce(pc) {
+  if (pc.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise(function (resolve) {
+    var timer = setTimeout(done, 7000);
+    function done() { clearTimeout(timer); pc.removeEventListener('icegatheringstatechange', changed); resolve(); }
+    function changed() { if (pc.iceGatheringState === 'complete') done(); }
+    pc.addEventListener('icegatheringstatechange', changed);
+  });
+}
+function stopLiveCall() {
+  var call = liveCall;
+  liveCall = null;
+  if (!call) return;
+  call.stopped = true;
+  if (call.timer) clearTimeout(call.timer);
+  if (call.stream) call.stream.getTracks().forEach(function (track) { track.stop(); });
+  if (call.pc) call.pc.close();
+  el('callRemoteAudio').srcObject = null;
+  el('callLive').classList.add('hidden');
+}
+function callBeep() {
+  try {
+    unlockCallAudio();
+    var ctx = callAudioContext;
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    [520, 390].forEach(function (frequency, i) {
+      var osc = ctx.createOscillator(), gain = ctx.createGain(), start = now + i * .22;
+      osc.frequency.value = frequency; osc.type = 'sine';
+      gain.gain.setValueAtTime(.0001, start); gain.gain.exponentialRampToValueAtTime(.18, start + .025);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + .18);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(start); osc.stop(start + .19);
+    });
+    setTimeout(function () { if (ctx.state === 'running') ctx.suspend(); }, 650);
+  } catch (err) { /* older WebViews may not expose Web Audio */ }
+}
+function signalCall(type, data) {
+  if (!liveCall) return Promise.reject(new Error('no call'));
+  return fetch(liveCall.url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: 'caller', type: type, data: data }) });
+}
+function pollLiveCall() {
+  var call = liveCall;
+  if (!call || call.stopped) return;
+  fetch(call.url + '?role=caller&after=' + call.after, { cache: 'no-store' }).then(function (r) {
+    if (!r.ok) throw new Error('call ended'); return r.json();
+  }).then(function (data) {
+    if (!liveCall || liveCall !== call) return;
+    call.after = data.sequence || call.after;
+    (data.messages || []).forEach(function (message) {
+      if (message.type === 'answer' && !call.pc.remoteDescription) call.pc.setRemoteDescription(message.data);
+    });
+    if (data.state === 'declined' || data.state === 'missed') {
+      el('callLiveName').textContent = call.target;
+      el('callLiveStatus').textContent = data.state === 'declined' ? 'Call declined' : 'No answer';
+      callBeep(); setTimeout(stopLiveCall, 1800); return;
+    }
+    if (data.state === 'ended') { stopLiveCall(); return; }
+    el('callLiveStatus').textContent = data.state === 'accepted' ? 'Connecting…' : 'Ringing…';
+    call.timer = setTimeout(pollLiveCall, 450);
+  }).catch(function () {
+    if (liveCall === call) { el('callLiveStatus').textContent = 'Connection lost'; call.timer = setTimeout(stopLiveCall, 1800); }
+  });
+}
+function beginCall() {
+  var selected = el('callTargets').querySelector('[name="callTarget"]:checked');
+  if (!selected || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  if (!window.RTCPeerConnection) { el('callPickerStatus').textContent = 'Live calls are unavailable in this Android WebView.'; return; }
+  var targetName = selected.parentNode.querySelector('span').textContent;
+  unlockCallAudio();
+  var pendingStream = null;
+  el('callStart').disabled = true;
+  el('callPickerStatus').textContent = 'Opening microphone…';
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    pendingStream = stream;
+    return fetch(ACT.replace('/act/', '/call/'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: selected.value }) }).then(function (r) {
+        if (!r.ok) throw new Error(r.status === 409 ? 'That screen is busy.' : 'The screen could not be reached.');
+        return r.json();
+      }).then(function (result) { return { stream: stream, result: result }; });
+  }).then(function (ready) {
+    closeCallPicker();
+    var url = ACT.replace('/act/', '/call-session/' + encodeURIComponent(ready.result.call) + '/' + encodeURIComponent(ready.result.token));
+    var call = liveCall = { url: url, stream: ready.stream, target: targetName, after: 0, stopped: false, pc: null, timer: null };
+    el('callLiveName').textContent = targetName;
+    el('callLiveStatus').textContent = 'Ringing…';
+    el('callLive').classList.remove('hidden');
+    call.pc = new RTCPeerConnection({ iceServers: [] });
+    call.pc.ontrack = function (event) { el('callRemoteAudio').srcObject = event.streams[0]; el('callRemoteAudio').play().catch(function () {}); };
+    call.pc.onconnectionstatechange = function () {
+      if (liveCall === call && call.pc.connectionState === 'connected') el('callLiveStatus').textContent = 'Connected';
+    };
+    ready.stream.getTracks().forEach(function (track) { call.pc.addTrack(track, ready.stream); });
+    return call.pc.createOffer().then(function (offer) { return call.pc.setLocalDescription(offer); })
+      .then(function () { return waitIce(call.pc); })
+      .then(function () { return signalCall('offer', call.pc.localDescription.toJSON()); })
+      .then(function (r) { if (!r.ok) throw new Error('Could not start the call.'); pollLiveCall(); });
+  }).catch(function (error) {
+    if (pendingStream) pendingStream.getTracks().forEach(function (track) { track.stop(); });
+    if (liveCall) { signalCall('hangup').catch(function () {}); stopLiveCall(); }
+    el('callPickerStatus').textContent = error && error.message === 'NotAllowedError' ? 'Microphone access was denied.' : (error && error.message || 'Could not start the call.');
+    el('callPicker').classList.remove('hidden'); el('callStart').disabled = false;
+  });
+}
+function endLiveCall() {
+  if (!liveCall) return;
+  signalCall('hangup').catch(function () {}).finally(stopLiveCall);
+}
 var heldButton = null;
 function openLightControls(b) {
   if (!b || !CUR) return;
@@ -1112,6 +1251,11 @@ el('root').addEventListener('click', function (e) {
   if (suppressCameraClick) { suppressCameraClick = false; e.preventDefault(); return; }
   if (suppressPageClick) { suppressPageClick = false; e.preventDefault(); return; }
   if (t.closest('#banner')) { hideBanner(); return; }
+  if (t.closest('#callClose')) { closeCallPicker(); return; }
+  if (t.closest('#callStart')) { beginCall(); return; }
+  if (t.closest('#callHangup')) { endLiveCall(); return; }
+  if (t.closest('#callPicker')) return;
+  if (t.closest('#callLive')) return;
   if (t.closest('#broadcastClose')) { closeBroadcast(); return; }
   if (t.closest('#broadcastRecord')) { startBroadcastRecording(); return; }
   if (t.closest('#broadcastStop')) { stopBroadcastRecording(); return; }
@@ -1153,6 +1297,7 @@ el('root').addEventListener('click', function (e) {
   if (nt) { if (ACT) send({ kind: 'note', id: nt.getAttribute('data-note') }).catch(function () {}); return; }
   if (t.closest('#cameraOpen')) { openCameraPage(); return; }
   if (t.closest('#broadcastOpen')) { openBroadcast(); return; }
+  if (t.closest('#callOpen')) { openCallPicker(); return; }
   var bt = t.closest('[data-btn]');
   if (bt) { btnTap(bt); return; }
   var p = t.closest('[data-pop]');
@@ -1160,6 +1305,9 @@ el('root').addEventListener('click', function (e) {
     if (p.hasAttribute('data-i')) { popChip = +p.getAttribute('data-i'); popPage = p.hasAttribute('data-p') ? +p.getAttribute('data-p') : -1; }
     openPop(p.getAttribute('data-pop'));
   }
+});
+el('callTargets').addEventListener('change', function () {
+  el('callStart').disabled = !el('callTargets').querySelector('[name="callTarget"]:checked');
 });
 var pageSwipe = null;
 el('page').addEventListener('pointerdown', function (e) {
@@ -1304,7 +1452,12 @@ function render(d) {
     el('cameraOpen').classList.toggle('hidden', !(d.cameras && d.cameras.length));
     if (!el('cameraPage').classList.contains('hidden')) renderCameraPage();
   }
-  if (changed('broadcast_targets', d.broadcast_targets)) el('broadcastOpen').classList.toggle('hidden', !(d.broadcast_targets && d.broadcast_targets.length));
+  if (changed('broadcast_targets', d.broadcast_targets)) {
+    var hasOtherScreens = !!(d.broadcast_targets && d.broadcast_targets.length);
+    el('broadcastOpen').classList.toggle('hidden', !hasOtherScreens);
+    el('callOpen').classList.toggle('hidden', !(CUR && CUR.call_targets && CUR.call_targets.length));
+  }
+  if (changed('call_targets', d.call_targets)) el('callOpen').classList.toggle('hidden', !(d.call_targets && d.call_targets.length));
   if (changed('pages', d.pages)) {
     renderPages(d.pages);
     if (PAGE >= 0) {

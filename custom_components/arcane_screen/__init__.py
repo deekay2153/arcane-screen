@@ -17,7 +17,9 @@ import homeassistant.helpers.config_validation as cv
 
 from .const import CONF_ADB_PORT, CONF_HOST, DOMAIN, PIPUP_VERSION, STATIC_URL
 from .device import Screen, ScreenError
-from .feed import ActView, BroadcastAudioView, BroadcastView, CamView, FeedView
+from .feed import (
+    ActView, BroadcastAudioView, BroadcastView, CallSessionView, CallStartView, CamView, FeedView,
+)
 from .manager import ScreenManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -72,6 +74,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.http.register_view(CamView())
     hass.http.register_view(BroadcastView())
     hass.http.register_view(BroadcastAudioView())
+    hass.http.register_view(CallStartView())
+    hass.http.register_view(CallSessionView())
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "www"), True)]
     )

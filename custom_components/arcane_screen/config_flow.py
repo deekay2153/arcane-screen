@@ -929,7 +929,7 @@ def _parse_rows(value: Any) -> list[int]:
 
 
 def _parse_broadcast_url(value: Any) -> str:
-    """Normalize an optional HTTPS Home Assistant origin used by voice broadcast."""
+    """Normalize the optional HTTPS Home Assistant origin used by voice and screen calls."""
     raw = str(value or "").strip()
     if not raw:
         return ""

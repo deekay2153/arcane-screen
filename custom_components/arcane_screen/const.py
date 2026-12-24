@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.19"
+VERSION = "0.1.5.20-beta.1"
 
 # The PiPup build we install and test against. Downloaded from its own GitHub release at setup time (never bundled).
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -40,7 +40,7 @@ OPT_BUTTON_ICONS = "button_icons"
 OPT_BUTTONS_WHEN = "buttons_when"   # optional on/off entity: buttons only while it is on (e.g. babysitter mode)
 OPT_CALL = "call_entity"            # optional entity that is busy while the intercom is ringing / in a call
 OPT_RESTART_TIME = "restart_time"
-OPT_BROADCAST_URL = "broadcast_url"  # optional HTTPS Home Assistant origin for microphone capture and audio playback
+OPT_BROADCAST_URL = "broadcast_url"  # optional HTTPS Home Assistant origin for broadcast and screen calls
 OPT_RETURN_MIN = "return_minutes"
 OPT_CLOCK_24 = "clock_24h"
 OPT_OPEN_ENTRANCES = "open_entrances"  # let chips open gates / garage doors / doors (off by default)
@@ -94,6 +94,8 @@ ACT_URL = "/api/arcane_screen/act/{key}/{screen}"
 CAM_URL = "/api/arcane_screen/cam/{key}/{screen}/{i}"
 BROADCAST_URL = "/api/arcane_screen/broadcast/{key}/{screen}"
 BROADCAST_AUDIO_URL = "/api/arcane_screen/broadcast-audio/{token}"
+CALL_START_URL = "/api/arcane_screen/call/{key}/{screen}"
+CALL_SESSION_URL = "/api/arcane_screen/call-session/{call_id}/{token}"
 
 EVENT_NOTICE_CLEARED = "arcane_screen_notice_cleared"
 EVENT_WELCOME_CLOSED = "arcane_screen_welcome_closed"

@@ -16,6 +16,7 @@ import secrets
 import time
 from ipaddress import ip_address
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
 from aiohttp import web
 
@@ -25,7 +26,17 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.network import is_cloud_connection
 from homeassistant.util.network import is_local
 
-from .const import ACT_URL, BROADCAST_AUDIO_URL, BROADCAST_URL, CAM_URL, DOMAIN, FEED_URL
+from .const import (
+    ACT_URL,
+    BROADCAST_AUDIO_URL,
+    BROADCAST_URL,
+    CALL_SESSION_URL,
+    CALL_START_URL,
+    CAM_URL,
+    DOMAIN,
+    FEED_URL,
+    STATIC_URL,
+)
 
 if TYPE_CHECKING:
     from .manager import ScreenManager
@@ -36,6 +47,40 @@ KEEPALIVE = 25
 BROADCAST_AUDIO_TTL = 360
 BROADCAST_AUDIO_MAX = 8 * 1024 * 1024
 _AUDIO_TYPES = {"audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/x-wav"}
+CALL_TTL = 7200
+
+
+def _call_sessions(hass: Any) -> dict[str, dict[str, Any]]:
+    return hass.data.setdefault(f"{DOMAIN}_calls", {})
+
+
+def _finish_call(hass: Any, session: dict[str, Any], state: str) -> None:
+    session["state"] = state
+    session["updated"] = time.monotonic()
+    managers = _managers_for_hass(hass)
+    for screen_id in (session["caller"], session["callee"]):
+        if screen_id in managers:
+            managers[screen_id].in_call = False
+
+
+def _managers_for_hass(hass: Any) -> dict[str, ScreenManager]:
+    return hass.data.get(DOMAIN, {})
+
+
+def _expire_calls(hass: Any) -> None:
+    now = time.monotonic()
+    for call_id, session in list(_call_sessions(hass).items()):
+        age = now - session["created"]
+        state = session["state"]
+        if state == "ringing" and age > 60:
+            _finish_call(hass, session, "missed")
+        elif state in {"ended", "declined", "missed"} and now - session["updated"] > 30:
+            _call_sessions(hass).pop(call_id, None)
+        elif state == "accepted" and now - session["updated"] > 90:
+            _finish_call(hass, session, "ended")
+        elif age > CALL_TTL:
+            _finish_call(hass, session, "ended")
+            _call_sessions(hass).pop(call_id, None)
 
 
 class Line:
@@ -291,3 +336,151 @@ class BroadcastAudioView(HomeAssistantView):
             content_type=item[2],
             headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
         )
+
+
+class CallStartView(HomeAssistantView):
+    """Start a screen-to-screen WebRTC call and ring the selected screen."""
+
+    url = CALL_START_URL
+    name = "api:arcane_screen:call_start"
+    requires_auth = False
+
+    async def post(self, request: web.Request, key: str, screen: str) -> web.Response:
+        caller = _find(request, key, screen)
+        if caller is None or not caller.broadcast_url:
+            raise web.HTTPNotFound
+        try:
+            body = await request.json()
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        target_id = body.get("target") if isinstance(body, dict) else None
+        managers = _managers(request)
+        callee = managers.get(target_id) if isinstance(target_id, str) else None
+        if callee is None or callee is caller or not callee.broadcast_url:
+            raise web.HTTPBadRequest
+        _expire_calls(request.app[KEY_HASS])
+        if caller.in_call or callee.in_call:
+            return web.json_response({"error": "busy"}, status=409)
+
+        call_id = secrets.token_urlsafe(12)
+        token = secrets.token_urlsafe(32)
+        now = time.monotonic()
+        session = {
+            "caller": caller.entry.entry_id,
+            "callee": callee.entry.entry_id,
+            "caller_name": caller.entry.title,
+            "callee_name": callee.entry.title,
+            "token": token,
+            "created": now,
+            "updated": now,
+            "state": "ringing",
+            "sequence": 0,
+            "messages": [],
+        }
+        _call_sessions(request.app[KEY_HASS])[call_id] = session
+        caller.in_call = callee.in_call = True
+        call_url = (
+            f"{callee.broadcast_url}{STATIC_URL}/call.html?call={call_id}&token={token}"
+            f"&role=callee&caller={quote(caller.entry.title)}"
+        )
+        width = int(callee.opts.get("width", 1024))
+        height = int(callee.opts.get("height", 600))
+        if not await callee.screen.show(call_url, width, height):
+            _finish_call(request.app[KEY_HASS], session, "ended")
+            _call_sessions(request.app[KEY_HASS]).pop(call_id, None)
+            return web.json_response({"error": "unreachable"}, status=502)
+        return web.json_response({"call": call_id, "token": token, "target": callee.entry.title})
+
+
+class CallSessionView(HomeAssistantView):
+    """Short-polling WebRTC signaling endpoint for one local screen call."""
+
+    url = CALL_SESSION_URL
+    name = "api:arcane_screen:call_session"
+    requires_auth = False
+
+    def _session(self, request: web.Request, call_id: str, token: str, role: str) -> dict[str, Any] | None:
+        hass = request.app[KEY_HASS]
+        try:
+            if not is_local(ip_address(request.remote)) or is_cloud_connection(hass):
+                return None
+        except ValueError:
+            return None
+        _expire_calls(hass)
+        session = _call_sessions(hass).get(call_id)
+        if session is None or not hmac.compare_digest(token, session["token"]):
+            return None
+        if role not in {"caller", "callee"}:
+            return None
+        screen_id = session[role]
+        manager = _managers_for_hass(hass).get(screen_id)
+        if manager is None or manager.broadcast_url == "":
+            return None
+        return session
+
+    async def get(self, request: web.Request, call_id: str, token: str) -> web.Response:
+        role = request.query.get("role", "")
+        session = self._session(request, call_id, token, role)
+        if session is None:
+            raise web.HTTPNotFound
+        if session["state"] == "accepted":
+            session["updated"] = time.monotonic()
+        try:
+            after = max(0, int(request.query.get("after", "0")))
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        messages = [m for m in session["messages"] if m["to"] == role and m["seq"] > after]
+        callee = _managers_for_hass(request.app[KEY_HASS]).get(session["callee"])
+        if callee is None:
+            raise web.HTTPNotFound
+        return web.json_response({
+            "state": session["state"], "messages": messages,
+            "sequence": session["sequence"], "caller": session["caller_name"],
+            "return_url": callee.page_url(),
+        }, headers={"Cache-Control": "no-store"})
+
+    async def post(self, request: web.Request, call_id: str, token: str) -> web.Response:
+        try:
+            body = await request.json()
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        if not isinstance(body, dict):
+            raise web.HTTPBadRequest
+        role, kind = body.get("role"), body.get("type")
+        if not isinstance(role, str) or not isinstance(kind, str):
+            raise web.HTTPBadRequest
+        session = self._session(request, call_id, token, role)
+        if session is None or kind not in {"accept", "decline", "offer", "answer", "hangup"}:
+            raise web.HTTPNotFound
+        if kind in {"offer", "answer"}:
+            data = body.get("data")
+            if not isinstance(data, dict) or len(json.dumps(data)) > 64_000:
+                raise web.HTTPBadRequest
+        else:
+            data = None
+
+        hass = request.app[KEY_HASS]
+        if kind == "accept" and role == "callee" and session["state"] == "ringing":
+            session["state"] = "accepted"
+        elif kind == "decline" and role == "callee" and session["state"] == "ringing":
+            _finish_call(hass, session, "declined")
+        elif kind == "hangup":
+            _finish_call(hass, session, "ended")
+        elif kind == "offer" and role == "caller" and session["state"] == "ringing":
+            session["sequence"] += 1
+            session["messages"].append({
+                "seq": session["sequence"], "to": "callee", "type": kind, "data": data,
+            })
+            if len(session["messages"]) > 32:
+                session["messages"] = session["messages"][-32:]
+        elif kind == "answer" and role == "callee" and session["state"] == "accepted":
+            session["sequence"] += 1
+            session["messages"].append({
+                "seq": session["sequence"], "to": "caller", "type": kind, "data": data,
+            })
+            if len(session["messages"]) > 32:
+                session["messages"] = session["messages"][-32:]
+        else:
+            return web.json_response({"error": "invalid_state"}, status=409)
+        session["updated"] = time.monotonic()
+        return web.json_response({"state": session["state"]}, headers={"Cache-Control": "no-store"})

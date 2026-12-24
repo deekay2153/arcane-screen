@@ -71,12 +71,19 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          prerelease_flag=()
+          if [[ "$VERSION" == *-* ]]; then
+            prerelease_flag=(--prerelease)
+          fi
           if ! gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$VERSION" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Arcane Screen $VERSION" \
-              --generate-notes
+              --generate-notes \
+              "${prerelease_flag[@]}"
+          elif [[ "$VERSION" == *-* ]]; then
+            gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease
           fi
           gh release upload "$VERSION" \
             "$RUNNER_TEMP/PiPup.apk" \

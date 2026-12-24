@@ -485,6 +485,14 @@ class ScreenManager:
                 ]
                 if self.broadcast_url else []
             ),
+            "call_targets": (
+                [
+                    {"id": other.entry.entry_id, "name": other.entry.title}
+                    for other in self.hass.data.get(DOMAIN, {}).values()
+                    if other is not self and other.broadcast_url
+                ]
+                if self.broadcast_url else []
+            ),
             "chips": [
                 chip_for(
                     self.hass.states.get(e), e, i, bool(self.opts.get(OPT_OPEN_ENTRANCES, False)),
