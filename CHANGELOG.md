@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20b4 (pre-release)
+
+- Replaced the broadcast repeat dropdown with five visible tap choices for better compatibility with Android WebView.
+
 ## 0.1.5.20b3 (pre-release)
 
 - Removed the obsolete PiPup notification toggle from the Main screen options form. Android notification settings remain available through the dedicated settings service.

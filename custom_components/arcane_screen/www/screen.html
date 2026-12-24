@@ -192,8 +192,10 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 .bhead { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 24px; font-weight: 700; }
 .bhead b { flex: 1; }
 .btargets { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.brepeat { display: flex; align-items: center; gap: 10px; padding-top: 12px; color: var(--mut); font-size: 14px; font-weight: 600; }
-.brepeat select { min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; color: #fff; background: rgba(255,255,255,.16); font: inherit; }
+.brepeat { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 12px; color: var(--mut); font-size: 14px; font-weight: 600; }
+.brepeat-options { display: flex; flex-wrap: wrap; gap: 5px; }
+.brepeat-option { min-height: 38px; padding: 0 11px; border: 0; border-radius: 12px; color: #fff; background: rgba(255,255,255,.12); font: inherit; }
+.brepeat-option.selected { background: rgba(255,255,255,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.24); }
 .btarget { min-height: 52px; box-sizing: border-box; padding: 8px 12px; display: flex; align-items: center; gap: 10px; border-radius: 14px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); font-size: 15px; font-weight: 600; }
 .btarget input { width: 20px; height: 20px; accent-color: #45BCEB; }
 .bstatus { min-height: 22px; padding: 12px 2px 0; color: var(--mut); font-size: 14px; font-weight: 600; }
@@ -373,7 +375,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
     <div class="glass" id="broadcastCard">
       <div class="bhead"><span>Voice broadcast</span><b></b><div class="rb glass pill" id="broadcastClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg></div></div>
       <div class="btargets" id="broadcastTargets"></div>
-      <label class="brepeat" for="broadcastRepeats">Play message <select id="broadcastRepeats"><option value="1">1 time</option><option value="2">2 times</option><option value="3">3 times</option><option value="4">4 times</option><option value="5">5 times</option></select></label>
+      <div class="brepeat"><span>Play message</span><div class="brepeat-options" id="broadcastRepeats" role="group" aria-label="Number of times to play message"><button type="button" class="brepeat-option selected" data-repeats="1" aria-pressed="true">1 time</button><button type="button" class="brepeat-option" data-repeats="2" aria-pressed="false">2 times</button><button type="button" class="brepeat-option" data-repeats="3" aria-pressed="false">3 times</button><button type="button" class="brepeat-option" data-repeats="4" aria-pressed="false">4 times</button><button type="button" class="brepeat-option" data-repeats="5" aria-pressed="false">5 times</button></div></div>
       <div class="bstatus" id="broadcastStatus"></div>
       <div class="bactions"><button class="baction record" id="broadcastRecord">Record voice</button><button class="baction" id="broadcastStop" disabled>Stop</button><span class="spacer"></span><button class="baction primary" id="broadcastSend" disabled>Send</button></div>
     </div>
@@ -816,8 +818,15 @@ function savedBroadcastRepeats() {
   try { var value = parseInt(localStorage.getItem(BROADCAST_REPEAT_KEY) || '1', 10); return value >= 1 && value <= 5 ? value : 1; }
   catch (_) { return 1; }
 }
-function rememberBroadcastRepeats() {
-  try { localStorage.setItem(BROADCAST_REPEAT_KEY, String(el('broadcastRepeats').value || '1')); } catch (_) {}
+function rememberBroadcastRepeats(value) {
+  value = Math.max(1, Math.min(5, parseInt(value || '1', 10)));
+  Array.prototype.forEach.call(el('broadcastRepeats').querySelectorAll('[data-repeats]'), function (button) {
+    var selected = parseInt(button.getAttribute('data-repeats'), 10) === value;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+  });
+  try { localStorage.setItem(BROADCAST_REPEAT_KEY, String(value)); } catch (_) {}
+  return value;
 }
 function closeBroadcast() {
   clearTimeout(broadcastTimer); broadcastTimer = null;
@@ -834,7 +843,7 @@ function openBroadcast() {
     return '<label class="btarget"><input type="checkbox" data-broadcast-target="' + esc(target.id) + '"><span>' + esc(target.name) + '</span></label>';
   }).join('');
   el('broadcastStatus').textContent = 'Choose one or more screens, then record a message (up to 60 seconds).';
-  el('broadcastRepeats').value = String(savedBroadcastRepeats());
+  rememberBroadcastRepeats(savedBroadcastRepeats());
   el('broadcastRecord').disabled = false;
   el('broadcastStop').disabled = true;
   el('broadcastSend').disabled = true;
@@ -893,8 +902,8 @@ function sendBroadcastClip() {
   var targets = selectedBroadcastTargets();
   if (!broadcastClip || !targets.length) { el('broadcastStatus').textContent = 'Select a screen and record a voice message first.'; return; }
   var url = ACT.replace('/act/', '/broadcast/');
-  var repeats = Math.max(1, Math.min(5, parseInt(el('broadcastRepeats').value || '1', 10)));
-  rememberBroadcastRepeats();
+  var selectedRepeatButton = el('broadcastRepeats').querySelector('[aria-pressed="true"]');
+  var repeats = parseInt(selectedRepeatButton ? selectedRepeatButton.getAttribute('data-repeats') : '1', 10);
   el('broadcastSend').disabled = true;
   el('broadcastStatus').textContent = 'Sending voice message' + (repeats > 1 ? ' (' + repeats + ' times)' : '') + '…';
   fetch(url, { method: 'POST', headers: { 'Content-Type': broadcastClip.type || 'audio/webm', 'X-Arcane-Targets': JSON.stringify(targets), 'X-Arcane-Repeats': String(repeats), 'X-Arcane-Duration': String(broadcastDurationSeconds) }, body: broadcastClip })
@@ -1239,11 +1248,12 @@ el('root').addEventListener('input', function (e) {
   if (input.getAttribute('data-light-control') !== 'color') queueLightControl(input);
 });
 el('root').addEventListener('change', function (e) {
-  if (e.target && e.target.id === 'broadcastRepeats') { rememberBroadcastRepeats(); return; }
   var input = e.target.closest('[data-light-control]');
   if (input && popOpen()) { clearTimeout(lightInputTimer); sendLightControl(input); }
 });
 el('root').addEventListener('click', function (e) {
+  var repeatChoice = e.target.closest('[data-repeats]');
+  if (repeatChoice) { rememberBroadcastRepeats(repeatChoice.getAttribute('data-repeats')); return; }
   var swatch = e.target.closest('.lightcolor[data-light-control="color"]');
   if (swatch && popOpen()) sendLightControl(swatch);
 });
