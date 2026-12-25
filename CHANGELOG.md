@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.5.20b29 (pre-release)
+## 0.1.5.20rc1 (pre-release)
 
 - Fix PiPup launcher return after dismissing Arcane: read the saved dashboard URL from device-protected preferences and put PiPup's task behind Android Home so its status activity cannot cover the overlay. Verified on device 0.72.
 
