@@ -1816,22 +1816,46 @@ tick();
 setInterval(tick, 10000);
 deviceIdle();
 document.addEventListener('pointerdown', deviceIdle, true);
-var deviceSwipe = null;
+var deviceSwipe = null, deviceTouchSwipe = null, deviceSwipeAt = 0;
+function deviceSwipeAllowed(target) {
+  return CUR && (CUR.screen_targets || []).length >= 2 && PAGE < 0 && !popOpen() &&
+      el('cameraPage').classList.contains('hidden') && el('energyPage').classList.contains('hidden') &&
+      el('broadcast').classList.contains('hidden') && el('callPicker').classList.contains('hidden') &&
+      el('callLive').classList.contains('hidden') && el('welcome').classList.contains('hidden') &&
+      !(target && target.closest && target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], [data-page-nav], [data-camera-action], [data-camera-tile], [data-energy-action], #cameraOpen, #energyOpen, #broadcastOpen, #callOpen, #exit, #banner'));
+}
+function beginDeviceSwipe(target, x, y) {
+  if (!deviceSwipeAllowed(target)) return null;
+  return { x: x, y: y };
+}
+function finishDeviceSwipe(start, x, y) {
+  if (!start) return;
+  var dx = x - start.x, dy = y - start.y, now = Date.now();
+  if (Math.abs(dx) >= 70 && Math.abs(dy) < 90 && now - deviceSwipeAt > 400) {
+    deviceSwipeAt = now;
+    switchDevice(dx < 0 ? 1 : -1);
+  }
+}
 el('root').addEventListener('pointerdown', function (e) {
-  if (!CUR || (CUR.screen_targets || []).length < 2 || PAGE >= 0 || popOpen() ||
-      !el('cameraPage').classList.contains('hidden') || !el('energyPage').classList.contains('hidden') ||
-      !el('broadcast').classList.contains('hidden') || !el('callPicker').classList.contains('hidden') ||
-      !el('callLive').classList.contains('hidden') || !el('welcome').classList.contains('hidden') ||
-      e.target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], [data-page-nav], [data-camera-action], [data-camera-tile], [data-energy-action], #cameraOpen, #energyOpen, #broadcastOpen, #callOpen, #exit, #banner')) return;
-  deviceSwipe = { x: e.clientX, y: e.clientY };
+  deviceSwipe = beginDeviceSwipe(e.target, e.clientX, e.clientY);
 });
-el('root').addEventListener('pointerup', function (e) {
-  if (!deviceSwipe) return;
-  var dx = e.clientX - deviceSwipe.x, dy = e.clientY - deviceSwipe.y;
+document.addEventListener('pointerup', function (e) {
+  finishDeviceSwipe(deviceSwipe, e.clientX, e.clientY);
   deviceSwipe = null;
-  if (Math.abs(dx) >= 70 && Math.abs(dy) < 90) switchDevice(dx < 0 ? 1 : -1);
 });
-el('root').addEventListener('pointercancel', function () { deviceSwipe = null; });
+document.addEventListener('pointercancel', function () { deviceSwipe = null; });
+// Some older Android WebViews do not reliably deliver Pointer Events for a touch
+// gesture. Keep the equivalent touch path so screen-to-screen swipes work there too.
+el('root').addEventListener('touchstart', function (e) {
+  if (e.touches.length !== 1) { deviceTouchSwipe = null; return; }
+  deviceTouchSwipe = beginDeviceSwipe(e.target, e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+document.addEventListener('touchend', function (e) {
+  if (!deviceTouchSwipe || !e.changedTouches.length) { deviceTouchSwipe = null; return; }
+  finishDeviceSwipe(deviceTouchSwipe, e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+  deviceTouchSwipe = null;
+}, { passive: true });
+document.addEventListener('touchcancel', function () { deviceTouchSwipe = null; }, { passive: true });
 if (FEED) {
   connect();
   // EventSource gives up for good on a refused answer (Home Assistant restarting): try again.

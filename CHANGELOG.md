@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20rc3 (pre-release)
+
+- Make screen-to-screen swipes work on older Android WebViews by handling touch events as well as pointer events.
+
 ## 0.1.5.20rc2 (pre-release)
 
 - Swipe left or right on the main screen to view another configured screen. The active screen name appears above the clock, and the dashboard returns to the original screen after 90 seconds without interaction.
