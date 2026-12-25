@@ -1044,15 +1044,19 @@ function switchDevice(delta) {
   if (!target || target.id === CUR.screen_id || !target.url) return;
   var destination;
   try { destination = new URL(target.url, location.href); } catch (_) { return; }
+  // Every screen uses the same HTML path and query; only its feed credentials
+  // differ in the fragment. A fragment-only replace keeps this document alive,
+  // so add a per-screen query value to force WebView to load the target feed.
+  destination.searchParams.set('device_screen', target.id);
   var hash = new URLSearchParams(destination.hash.slice(1));
   hash.set('device_return', DEVICE_RETURN_URL || location.href);
   destination.hash = hash.toString();
   location.replace(destination.toString());
 }
 function updateScreenTitle(data) {
-  var title = el('screenTitle'), onOtherScreen = !!DEVICE_RETURN_URL;
-  title.textContent = onOtherScreen ? 'SCREEN · ' + String(data.screen_name || 'Other screen') : '';
-  title.classList.toggle('hidden', !onOtherScreen);
+  var title = el('screenTitle');
+  title.textContent = String(data.screen_name || 'Screen');
+  title.classList.remove('hidden');
 }
 
 function send(body) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5.20rc4 (pre-release)
+
+- Fix screen swipes by forcing PiPup WebView to reload the selected screen's feed; show the current screen name above the clock on every screen.
+
 ## 0.1.5.20rc3 (pre-release)
 
 - Make screen-to-screen swipes work on older Android WebViews by handling touch events as well as pointer events.
