@@ -298,6 +298,25 @@ class Screen:
         out = out.strip()
         return out.split("=", 1)[1].strip() if "=" in out else None
 
+    async def _install_pipup_apk(self, dev) -> str:
+        """Install the pinned APK, allowing a safe version downgrade when switching releases."""
+        install_command = "pm install -r /data/local/tmp/pipup.apk"
+        res = str(await dev.shell(install_command, transport_timeout_s=SHELL_WAIT, read_timeout_s=180))
+        if "INSTALL_FAILED_VERSION_DOWNGRADE" in res:
+            # Keep app data when the same signer can install a lower pinned versionCode.
+            res = str(await dev.shell(
+                "pm install -r -d /data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=180
+            ))
+        if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in res or "INSTALL_FAILED_VERSION_DOWNGRADE" in res:
+            # Android may reject the signer or still refuse -d. Uninstall only as a last resort.
+            removed = str(await dev.shell(
+                f"pm uninstall {PIPUP_PACKAGE}", transport_timeout_s=SHELL_WAIT, read_timeout_s=60
+            ))
+            if "Success" not in removed:
+                raise ScreenError(f"Couldn't replace the installed PiPup app ({removed.strip()[:160]})")
+            res = str(await dev.shell(install_command, transport_timeout_s=SHELL_WAIT, read_timeout_s=180))
+        return res
+
     async def pipup_diagnostics(self) -> dict[str, Any]:
         """Read the installed PiPup version and the Android permissions it needs."""
         package_dump, sdk_text, overlay_output, microphone_output = await self.adb(
@@ -443,18 +462,7 @@ class Screen:
                     dev = await self._connect()
                     try:
                         await dev.push(local, "/data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=120)
-                        res = str(await dev.shell("pm install -r /data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=180))
-                        if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in res:
-                            # The upstream and previous Arcane builds can use different signing certificates.
-                            # Android then requires one uninstall before installing the verified release APK.
-                            removed = str(await dev.shell(
-                                f"pm uninstall {PIPUP_PACKAGE}", transport_timeout_s=SHELL_WAIT, read_timeout_s=60
-                            ))
-                            if "Success" not in removed:
-                                raise ScreenError(f"Couldn't replace the official PiPup app ({removed.strip()[:160]})")
-                            res = str(await dev.shell(
-                                "pm install -r /data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT, read_timeout_s=180
-                            ))
+                        res = await self._install_pipup_apk(dev)
                         await dev.shell("rm /data/local/tmp/pipup.apk", transport_timeout_s=SHELL_WAIT)
                     except ScreenError:
                         raise

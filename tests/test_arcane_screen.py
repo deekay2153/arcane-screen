@@ -404,3 +404,39 @@ async def test_old_android_refused(hass: HomeAssistant) -> None:
         with pytest.raises(ScreenError, match="Android 4.4.2"):
             await screen.install_pipup()
     client.assert_not_called()
+
+
+async def test_pipup_install_allows_version_downgrade(hass: HomeAssistant) -> None:
+    from custom_components.arcane_screen.device import Screen
+
+    screen = Screen(hass, "10.0.0.7", 5555)
+    dev = type("Device", (), {"shell": AsyncMock(side_effect=[
+        "Failure [INSTALL_FAILED_VERSION_DOWNGRADE]",
+        "Success",
+    ])})()
+
+    assert await screen._install_pipup_apk(dev) == "Success"
+    assert [call.args[0] for call in dev.shell.await_args_list] == [
+        "pm install -r /data/local/tmp/pipup.apk",
+        "pm install -r -d /data/local/tmp/pipup.apk",
+    ]
+
+
+async def test_pipup_install_uninstalls_only_if_downgrade_is_rejected(hass: HomeAssistant) -> None:
+    from custom_components.arcane_screen.device import Screen
+
+    screen = Screen(hass, "10.0.0.8", 5555)
+    dev = type("Device", (), {"shell": AsyncMock(side_effect=[
+        "Failure [INSTALL_FAILED_VERSION_DOWNGRADE]",
+        "Failure [INSTALL_FAILED_VERSION_DOWNGRADE]",
+        "Success",
+        "Success",
+    ])})()
+
+    assert await screen._install_pipup_apk(dev) == "Success"
+    assert [call.args[0] for call in dev.shell.await_args_list] == [
+        "pm install -r /data/local/tmp/pipup.apk",
+        "pm install -r -d /data/local/tmp/pipup.apk",
+        "pm uninstall nl.rogro82.pipup",
+        "pm install -r /data/local/tmp/pipup.apk",
+    ]

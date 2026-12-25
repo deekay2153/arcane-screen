@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.1b3 (pre-release)
+
+- Reverted PiPup to the exact patched APK from release `2026.12.0` and restored its reported version `1.3.0-arcane6`. The APK is checksum-pinned and has the same versionCode as that release.
+- PiPup installation now tries Android's `-d` install option when switching to an older versionCode, then falls back to uninstall/reinstall if Android rejects the downgrade. Permissions are reapplied after installation.
+
 ## 2026.12.1b2 (pre-release)
 
 - Re-published the beta with the exact same official PiPup `1.3.0` APK as `2026.12.1b1` (SHA-256: `460d96d4b149ed4193f79f73384ec566603f4d01b77b32bc6836db5cf3b6c05b`).
