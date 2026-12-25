@@ -40,6 +40,8 @@ from .const import (
     OPT_BUTTON_NAMES,
     OPT_BUTTON_ICONS,
     OPT_BROADCAST_URL,
+    OPT_SCREEN_MODE,
+    OPT_DASHBOARD_PATH,
     BUTTON_ICONS,
     OPT_PAGES,
     OPT_PAGE_VISIBLE,
@@ -64,6 +66,8 @@ from .const import (
     OPT_WEATHER,
     OPT_WEATHER_HOURLY,
     OPT_WIDTH,
+    DEFAULT_SCREEN_MODE,
+    DEFAULT_DASHBOARD_PATH,
     PLATFORM_ANDROID,
     PLATFORM_HIKVISION,
 )
@@ -170,6 +174,8 @@ class ArcaneScreenFlow(ConfigFlow, domain=DOMAIN):
             title=self.data[CONF_NAME],
             data=data,
             options={
+                OPT_SCREEN_MODE: DEFAULT_SCREEN_MODE,
+                OPT_DASHBOARD_PATH: DEFAULT_DASHBOARD_PATH,
                 OPT_RESTART_ENABLED: DEFAULT_RESTART_ENABLED,
                 OPT_AUTO_MEMORY_TRIM: DEFAULT_AUTO_MEMORY_TRIM,
                 OPT_RESTART_TIME: DEFAULT_RESTART_TIME,
@@ -864,34 +870,40 @@ class ArcaneScreenOptions(OptionsFlow):
                     errors["base"] = "invalid_broadcast_url"
                 else:
                     try:
-                        script_data = json.loads(user_input.get("script_data", "{}") or "{}")
-                        if not isinstance(script_data, dict):
-                            raise ValueError
-                        button_names = _parse_button_overrides(
-                            self.config_entry.options.get(OPT_BUTTON_NAMES, []), len(user_input.get(OPT_BUTTONS, []))
-                        )
-                        button_icons = _parse_button_overrides(
-                            self.config_entry.options.get(OPT_BUTTON_ICONS, []), len(user_input.get(OPT_BUTTONS, [])), icons=True
-                        )
-                        chip_names = _parse_button_overrides(
-                            self.config_entry.options.get(OPT_CHIP_NAMES, []), len(user_input.get(OPT_CHIPS, []))
-                        )
-                        chip_icons = _parse_button_overrides(
-                            self.config_entry.options.get(OPT_CHIP_ICONS, []), len(user_input.get(OPT_CHIPS, [])), icons=True
-                        )
-                    except (ValueError, json.JSONDecodeError):
-                        errors["base"] = "invalid_layout_or_script_data"
+                        dashboard_path = _parse_dashboard_path(user_input.get(OPT_DASHBOARD_PATH, DEFAULT_DASHBOARD_PATH))
+                    except ValueError:
+                        errors["base"] = "invalid_dashboard_path"
                     else:
-                        return self.async_create_entry(data={
-                            **user_input,
-                            OPT_BROADCAST_URL: broadcast_url,
-                            "script_data": script_data,
-                            OPT_BUTTON_NAMES: button_names,
-                            OPT_BUTTON_ICONS: button_icons,
-                            OPT_CHIP_NAMES: chip_names,
-                            OPT_CHIP_ICONS: chip_icons,
-                            OPT_PAGES: self._pages(),
-                        })
+                        try:
+                            script_data = json.loads(user_input.get("script_data", "{}") or "{}")
+                            if not isinstance(script_data, dict):
+                                raise ValueError
+                            button_names = _parse_button_overrides(
+                                self.config_entry.options.get(OPT_BUTTON_NAMES, []), len(user_input.get(OPT_BUTTONS, []))
+                            )
+                            button_icons = _parse_button_overrides(
+                                self.config_entry.options.get(OPT_BUTTON_ICONS, []), len(user_input.get(OPT_BUTTONS, [])), icons=True
+                            )
+                            chip_names = _parse_button_overrides(
+                                self.config_entry.options.get(OPT_CHIP_NAMES, []), len(user_input.get(OPT_CHIPS, []))
+                            )
+                            chip_icons = _parse_button_overrides(
+                                self.config_entry.options.get(OPT_CHIP_ICONS, []), len(user_input.get(OPT_CHIPS, [])), icons=True
+                            )
+                        except (ValueError, json.JSONDecodeError):
+                            errors["base"] = "invalid_layout_or_script_data"
+                        else:
+                            return self.async_create_entry(data={
+                                **user_input,
+                                OPT_BROADCAST_URL: broadcast_url,
+                                OPT_DASHBOARD_PATH: dashboard_path,
+                                "script_data": script_data,
+                                OPT_BUTTON_NAMES: button_names,
+                                OPT_BUTTON_ICONS: button_icons,
+                                OPT_CHIP_NAMES: chip_names,
+                                OPT_CHIP_ICONS: chip_icons,
+                                OPT_PAGES: self._pages(),
+                            })
         o = self.config_entry.options
 
         existing_broadcast_url = o.get(OPT_BROADCAST_URL)
@@ -921,6 +933,12 @@ class ArcaneScreenOptions(OptionsFlow):
                 vol.Required(OPT_CLOCK_24, default=o.get(OPT_CLOCK_24, False)): bool,
                 vol.Required(OPT_OPEN_ENTRANCES, default=o.get(OPT_OPEN_ENTRANCES, False)): bool,
                 vol.Optional(OPT_BROADCAST_URL, default=existing_broadcast_url): str,
+                vol.Required(OPT_SCREEN_MODE, default=o.get(OPT_SCREEN_MODE, DEFAULT_SCREEN_MODE)): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=["arcane", "home_assistant"], translation_key="screen_mode"
+                    )
+                ),
+                vol.Optional(OPT_DASHBOARD_PATH, default=o.get(OPT_DASHBOARD_PATH, DEFAULT_DASHBOARD_PATH)): str,
                 vol.Required(OPT_RETURN_MIN, default=o.get(OPT_RETURN_MIN, DEFAULT_RETURN_MIN)): vol.All(vol.Coerce(int), vol.Range(min=1, max=240)),
                 vol.Required(OPT_RESTART_ENABLED, default=o.get(OPT_RESTART_ENABLED, DEFAULT_RESTART_ENABLED)): bool,
                 vol.Required(OPT_AUTO_MEMORY_TRIM, default=o.get(OPT_AUTO_MEMORY_TRIM, DEFAULT_AUTO_MEMORY_TRIM)): bool,
@@ -966,6 +984,26 @@ def _parse_broadcast_url(value: Any) -> str:
     if ":" in host:
         host = f"[{host}]"
     return f"https://{host}{f':{port}' if port is not None else ''}"
+
+
+def _parse_dashboard_path(value: Any) -> str:
+    """Accept only a local Home Assistant dashboard route, never credentials or another host."""
+    raw = str(value or DEFAULT_DASHBOARD_PATH).strip()
+    try:
+        parsed = urlsplit(raw)
+    except ValueError as err:
+        raise ValueError("Invalid Home Assistant dashboard path") from err
+    if (
+        not raw.startswith("/")
+        or raw.startswith("//")
+        or parsed.scheme
+        or parsed.netloc
+        or parsed.query
+        or parsed.fragment
+        or "\\" in raw
+    ):
+        raise ValueError("Enter a Home Assistant dashboard path, such as /lovelace/0")
+    return raw
 
 
 def _parse_headers(value: Any) -> list[str]:

@@ -72,6 +72,23 @@ async def test_build_and_show(hass: HomeAssistant, no_screen) -> None:
     assert hass.states.get("sensor.hall_screen_dashboard") is not None
 
 
+async def test_home_assistant_dashboard_display_mode(hass: HomeAssistant, no_screen) -> None:
+    entry = await _setup(hass, {})
+    mgr = hass.data[DOMAIN][entry.entry_id]
+
+    hass.config_entries.async_update_entry(
+        entry,
+        options={**entry.options, "screen_mode": "home_assistant", "dashboard_path": "/dashboard-energy/energy"},
+    )
+    assert mgr.page_url() == "http://10.0.0.2:8123/dashboard-energy/energy"
+
+    hass.config_entries.async_update_entry(
+        entry,
+        options={**entry.options, "dashboard_path": "//example.org/lovelace/0"},
+    )
+    assert mgr.page_url() == "http://10.0.0.2:8123/lovelace/0"
+
+
 async def test_main_screen_limits(hass: HomeAssistant, no_screen) -> None:
     entry = await _setup(
         hass,

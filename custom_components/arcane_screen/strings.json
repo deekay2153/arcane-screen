@@ -151,7 +151,7 @@
       },
       "main": {
         "title": "What the screen shows",
-        "description": "Use Customize big button names and icons to set a separate name and icon for each big button. Edit script variables from the options menu, or use the JSON field below.",
+        "description": "Choose Arcane's fast screen or a Home Assistant dashboard. The dashboard opens in PiPup's WebView; if Home Assistant asks you to sign in, sign in on the screen. Arcane Screen does not store Home Assistant login credentials. Use the dashboard's path, such as /lovelace/0. Use Customize big button names and icons to set a separate name and icon for each big button. Edit script variables from the options menu, or use the JSON field below.",
         "data": {
           "weather": "Weather",
           "weather_hourly": "Hourly weather (optional, if your provider keeps hourly on a separate entity)",
@@ -166,6 +166,8 @@
           "clock_24h": "24-hour clock",
           "open_entrances": "Let chips open gates, garage doors and doors (anyone who can reach the screen's network could)",
           "broadcast_url": "HTTPS Home Assistant URL for voice broadcast and calls (optional)",
+          "screen_mode": "Screen to display",
+          "dashboard_path": "Home Assistant dashboard path",
           "return_minutes": "Come back this many minutes after the exit button",
           "restart_enabled": "Restart PiPup nightly",
           "auto_memory_trim": "Automatically trim PiPup memory when needed",
@@ -182,12 +184,19 @@
       "too_many_page_buttons": "Too many page buttons.",
       "too_many_tiles": "Too many entities.",
       "invalid_broadcast_url": "Enter an HTTPS Home Assistant origin without a path, or leave it blank.",
+      "invalid_dashboard_path": "Enter a local Home Assistant dashboard path such as /lovelace/0.",
       "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7, row headers as a JSON list of strings, and script data as a JSON object.",
       "invalid_script_variable": "Enter a variable name and a value that matches its selected type.",
       "invalid_import": "That configuration JSON is invalid or contains unsupported options. Export it again from another Arcane Screen entry."
     }
   },
   "selector": {
+    "screen_mode": {
+      "options": {
+        "arcane": "Arcane Screen",
+        "home_assistant": "Home Assistant dashboard"
+      }
+    },
     "config_transfer": {
       "options": {"export": "Export", "import": "Import"}
     },

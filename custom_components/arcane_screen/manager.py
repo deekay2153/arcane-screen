@@ -58,6 +58,8 @@ from .const import (
     OPT_BUTTON_NAMES,
     OPT_BUTTON_ICONS,
     OPT_BROADCAST_URL,
+    OPT_SCREEN_MODE,
+    OPT_DASHBOARD_PATH,
     OPT_PAGES,
     OPT_PAGE_VISIBLE,
     OPT_PAGE_TILE_NAMES,
@@ -211,6 +213,25 @@ class ScreenManager:
         return out
 
     def page_url(self) -> str:
+        if self.opts.get(OPT_SCREEN_MODE, "arcane") == "home_assistant":
+            path = str(self.opts.get(OPT_DASHBOARD_PATH, "/lovelace/0") or "/lovelace/0").strip()
+            try:
+                parsed_path = urlsplit(path)
+            except ValueError:
+                parsed_path = urlsplit("")
+                path = ""
+            # Keep the destination on this configured Home Assistant instance.
+            if (
+                not path.startswith("/")
+                or path.startswith("//")
+                or parsed_path.scheme
+                or parsed_path.netloc
+                or parsed_path.query
+                or parsed_path.fragment
+            ):
+                path = "/lovelace/0"
+            base = (self.broadcast_url or self.entry.data[CONF_HA_URL]).rstrip("/")
+            return f"{base}{path}"
         # If voice/calls use a secure origin, load the dashboard from that same origin too.
         # WebView only exposes getUserMedia on the page's actual HTTPS origin; a separate
         # HTTPS microphone allow-list cannot make a dashboard loaded over HTTP secure.

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "0.1.5.20rc2"
+VERSION = "2026.12.1b1"
 
-# Pinned PiPup test build for the dashboard launcher and repeating incoming-call chimes.
+# Pinned upstream PiPup release with the dashboard launcher and repeating incoming-call chimes.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
 PIPUP_PACKAGE = "nl.rogro82.pipup"
-PIPUP_VERSION = "1.3.0-arcane6"
+PIPUP_VERSION = "1.3.0"
 PIPUP_APK_URL = f"https://github.com/pergolafabio/arcane-screen/releases/download/{VERSION}/PiPup.apk"
 PIPUP_APK_SHA256_URL = f"{PIPUP_APK_URL}.sha256"
 PIPUP_PORT = 7979
@@ -44,6 +44,8 @@ OPT_RESTART_TIME = "restart_time"
 OPT_RESTART_ENABLED = "restart_enabled"
 OPT_AUTO_MEMORY_TRIM = "auto_memory_trim"
 OPT_BROADCAST_URL = "broadcast_url"  # optional HTTPS Home Assistant origin for broadcast and screen calls
+OPT_SCREEN_MODE = "screen_mode"      # "arcane" or "home_assistant"
+OPT_DASHBOARD_PATH = "dashboard_path"  # Home Assistant dashboard route, e.g. /lovelace/0
 OPT_RETURN_MIN = "return_minutes"
 OPT_CLOCK_24 = "clock_24h"
 OPT_OPEN_ENTRANCES = "open_entrances"  # let chips open gates / garage doors / doors (off by default)
@@ -67,6 +69,8 @@ ENERGY_REFRESH_MINUTES = 5
 DEFAULT_RETURN_MIN = 5
 DEFAULT_WIDTH = 1024
 DEFAULT_HEIGHT = 600
+DEFAULT_SCREEN_MODE = "arcane"
+DEFAULT_DASHBOARD_PATH = "/lovelace/0"
 
 MAX_CHIPS = 8
 MAX_BUTTONS = 6

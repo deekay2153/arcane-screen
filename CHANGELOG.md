@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.1b1 (pre-release)
+
+- Added a per-screen display mode to show either Arcane Screen or a Home Assistant dashboard view in PiPup. Configure a route such as `/lovelace/0`; if Home Assistant asks for authentication, sign in through its own page on the device. Arcane Screen does not collect or store Home Assistant login credentials.
+- Updated PiPup diagnostics and automatic installation to expect the official upstream PiPup `1.3.0` release distributed with this beta.
+- Documented that dashboard performance depends on its cards and the Android screen's hardware.
+
 ## 2026.12.0 (2026-12-25)
 
 Feature release since the Arcane Screen fork from the original 0.1.3.1 release.

@@ -39,7 +39,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Download official PiPup beta.2 APK
+      - name: Download official PiPup v1.3.0 APK
         if: steps.version.outputs.version != ''
         run: |
           set -euo pipefail
