@@ -6,11 +6,16 @@ A glass-style home dashboard and notification centre for Hikvision indoor statio
 
 ![Before: the stock Hikvision screen. After: Arcane Screen](docs/before-after.webp)
 
+![Arcane Screen dashboard with the active screen name, pages and eight chips](docs/dashboard.png)
+
 | Banners from Home Assistant | Tap a chip for a card |
 |---|---|
 | ![A banner saying Alex is home](docs/banner-home.webp) | ![The front gate card with Open and Close](docs/chip-card.webp) |
-| **Big buttons for the lights that matter** | **Seven wallpapers, picked on the screen** |
-| ![Quick buttons in place of the week forecast](docs/buttons.webp) | ![The wallpaper picker](docs/wallpaper-picker.webp) |
+| **Quick buttons and pages** | **Energy distribution and electricity use** |
+| ![Quick buttons in place of the week forecast](docs/buttons.png) | ![Energy distribution and today's electricity chart](docs/energy-dashboard.png) |
+
+| **Seven wallpapers, picked on the screen** | **Welcome-home cameras** |
+| ![The wallpaper picker](docs/wallpaper-picker.webp) | ![Welcome home with three sample camera tiles](docs/welcome-home.webp) |
 
 | Bin night: amber the evening before… | …red if the bins still aren't out |
 |---|---|

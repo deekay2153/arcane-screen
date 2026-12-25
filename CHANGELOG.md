@@ -1,143 +1,22 @@
 # Changelog
 
-## 0.1.5.20rc4 (pre-release)
+## 2026.12.0 (2026-12-25)
 
-- Fix screen swipes by forcing PiPup WebView to reload the selected screen's feed; show the current screen name above the clock on every screen.
+Feature release since the Arcane Screen fork from the original 0.1.3.1 release.
 
-## 0.1.5.20rc3 (pre-release)
+- **Flexible pages:** configure up to eight pages per screen, hide pages separately on each screen, split button and entity rows where you choose, and add optional headers between rows. Button rows hold up to seven items; entity rows can use two or four columns. Move between pages with swipes or arrows and exit directly. The main screen keeps its six big buttons and eight chips.
+- **Custom controls:** add buttons for any Home Assistant domain, toggle covers, pass script variables through the UI or JSON, and customize names and icons for buttons, chips, entities and sensors. Long-press supported light buttons for brightness, color temperature and color controls.
+- **Configuration transfer:** export and import the complete screen configuration, including newer options.
+- **Camera dashboard:** view four camera feeds at a time, swipe or page through larger camera lists, and tap a camera to enlarge it.
+- **Energy dashboard:** browse energy distribution and electricity history, live electricity rates and battery state of charge/capacity, plus hourly water and gas pages from Home Assistant's Energy configuration.
+- **Voice between screens:** record and broadcast a message to selected screens, choose one to five plays, and have the repeat count remembered. Start live calls between screens with an incoming-call screen and ringing until answer or decline.
+- **Screen-to-screen navigation:** swipe between configured devices from the main screen; the active screen name appears above the clock, and the original screen returns after 90 seconds.
+- **PiPup controls and diagnostics:** inspect the installed APK, permissions and memory; apply permissions or reinstall PiPup from the integration; open Android settings; configure nightly restarts; and automatically trim memory when needed.
 
-- Make screen-to-screen swipes work on older Android WebViews by handling touch events as well as pointer events.
+Related open PiPup pull requests:
 
-## 0.1.5.20rc2 (pre-release)
-
-- Swipe left or right on the main screen to view another configured screen. The active screen name appears above the clock, and the dashboard returns to the original screen after 90 seconds without interaction.
-
-## 0.1.5.20rc1 (pre-release)
-
-- Fix PiPup launcher return after dismissing Arcane: read the saved dashboard URL from device-protected preferences and put PiPup's task behind Android Home so its status activity cannot cover the overlay. Verified on device 0.72.
-
-## 0.1.5.20b28 (pre-release)
-
-- Fix PiPup launcher taps when Android reuses an existing activity. Verified on device 0.71: tapping the app returns to the Arcane dashboard.
-
-## 0.1.5.20b27 (pre-release)
-
-- Tapping the PiPup launcher icon now returns to the saved Arcane dashboard. Added `arcane_screen.open_pipup_app_settings` to open PiPup's own status and permission screen when needed. This release requires PiPup `1.3.0-arcane2`.
-
-## 0.1.5.20b26 (pre-release)
-
-- Include a patched PiPup 1.3.0 test APK with a sound-only endpoint so incoming-call chimes can repeat without reopening the call popup. The integration installs it automatically; Android may uninstall the prior PiPup app once because the test APK uses a different signing key, which resets PiPup's local settings.
-
-## 0.1.5.20b25 (pre-release)
-
-- Lowered the main round action buttons to keep taps clear of Android's top notification edge.
-- Repeat the incoming PiPup chime through a sound-only endpoint, keeping the call popup open; stop ringing on answer or decline. This requires the matching PiPup app update.
-- Derive the Home consumed value from the configured energy flows when no Home meter has data.
-- Show only electricity live-rate cards on Energy now, with Grid first; water and gas stay on their own pages.
-- Convert recorder statistics into the displayed water and gas units separately.
-
-## 0.1.5.20b22 (pre-release)
-
-- Fall back to deriving Home consumption from configured energy flows when the Home meter has no hourly statistics.
-- Keep battery names distinct and show state of charge and capacity when configured.
-- Add separate swipe pages with hourly totals and live rates for water and gas; keep chart labels inside the visible area.
-- Use the official PiPup v1.3.0 APK now that the upstream release is stable.
-
-## 0.1.5.20b21 (pre-release)
-
-- Reworked Energy into a distribution diagram and stacked hourly electricity chart, with a swipeable live rates page.
-- Added battery grid-import, solar-charge, home-export, and grid-export flows to Energy data.
-
-## 0.1.5.20b20 (pre-release)
-
-- Energy dashboard reads both current and legacy Home Assistant Energy preference formats.
-- Moved the main screen's round action buttons above the weather cards and centered them in the weather column.
-
-## 0.1.5.20b19 (pre-release)
-
-- Added an optional Energy dashboard page that reads configured Home Assistant energy sources, shows live rate values, and graphs today's hourly usage.
-- Call screens now show “Call in progress” after the audio connection is established instead of reverting to “Connecting…”.
-
-## 0.1.5.20b18 (pre-release)
-
-- Call screens now show “Call in progress” after the audio connection is established instead of reverting to “Connecting…”.
-
-## 0.1.5.20b17 (pre-release)
-
-- Added an automatic, non-restarting PiPup memory trim option. It checks every 10 minutes, runs only above a memory threshold, skips calls, and has a 30-minute cooldown.
-- The memory sensor now reports automatic trim configuration and the last trim time.
-- Reduced screen interaction and redraw overhead by avoiding a computed-style read on every touch and batching glass-panel layout measurements.
-
-## 0.1.5.20b16 (pre-release)
-
-- Added a per-screen toggle for the nightly PiPup restart; existing screens keep the current enabled default and 03:30 time.
-- Added a PiPup memory diagnostic sensor with process PSS and Android available-memory attributes.
-
-## 0.1.5.20b15 (pre-release)
-
-- Make incoming calls play PiPup's built-in chime by recreating the dashboard popup before showing the call page. PiPup does not replay a sound when updating an existing popup in place.
-
-## 0.1.5.20b14 (pre-release)
-
-- Fixed live calls failing after the target screen rang. The caller's signaling URL now drops the dashboard-only screen key and ID when switching to the call-session endpoint.
-
-## 0.1.5.20b13 (pre-release)
-
-- Use the official PiPup v1.3.0-beta.2 APK, which includes the WebView microphone audio-routing permission from upstream PR #110.
-- Verify the upstream APK SHA-256 before attaching it to the Arcane Screen release; remove the custom APK build patch from the workflow.
-
-## 0.1.5.20b12 (pre-release)
-
-- Load the dashboard from the configured HTTPS broadcast/call origin so WebView microphone access uses the same secure origin as PiPup's allow-list.
-
-## 0.1.5.20b11 (pre-release)
-
-- Added **Send again** after a broadcast so the same recorded clip can be replayed without recording again.
-- Incoming calls now wake the target screen through PiPup and play its built-in chime when the call page opens.
-
-## 0.1.5.20b10 (pre-release)
-
-- Refresh PiPup diagnostics immediately when the sensor is added, and expose its last-check timestamp.
-
-## 0.1.5.20b9 (pre-release)
-
-- Rebuilt the PiPup v1.3.0-beta.1 source with `MODIFY_AUDIO_SETTINGS` declared for Android WebView microphone capture on intercom hardware.
-- Added `1.3.0-beta.1-arcane1` as the PiPup version so screens automatically replace the official-signed beta with this test build.
-
-## 0.1.5.20b8 (pre-release)
-
-- Added a per-screen **Reinstall PiPup APK** button to reinstall the expected APK even when its version already matches.
-
-## 0.1.5.20b7 (pre-release)
-
-- Added a per-screen **Apply PiPup permissions** button to reapply Android microphone, notification, and overlay permissions over ADB without restarting PiPup.
-- PiPup diagnostics now include the audio-routing permission needed by some Android WebViews to capture microphone audio.
-
-## 0.1.5.20b6 (pre-release)
-
-- Added a per-screen PiPup diagnostics sensor showing the installed and expected APK versions plus microphone, overlay, and notification permission status.
-
-## 0.1.5.20b5 (pre-release)
-
-- Reapply PiPup overlay and microphone permissions during integration setup, including when the correct APK is already installed.
-
-## 0.1.5.20b4 (pre-release)
-
-- Replaced the broadcast repeat dropdown with five visible tap choices for better compatibility with Android WebView.
-
-## 0.1.5.20b3 (pre-release)
-
-- Removed the obsolete PiPup notification toggle from the Main screen options form. Android notification settings remain available through the dedicated settings service.
-
-## 0.1.5.20b2 (pre-release)
-
-- Use the official PiPup v1.3.0-beta.1 APK, which includes upstream microphone support, instead of building a patched APK.
-- Defer loading the screen device module until the config flow needs it.
-
-## 0.1.5.20b1 (pre-release)
-
-- Added live screen-to-screen calls. The Main screen has a Call button; the other screen gets an Answer/Decline popup, and declining plays a short signal on the caller screen.
-- Added local Home Assistant signaling and peer-to-peer WebRTC audio for calls.
+- [#113 Add sound-only playback endpoint](https://github.com/mhoogenbosch/PiPup/pull/113)
+- [#115 Return to saved Arcane dashboard from PiPup launcher](https://github.com/mhoogenbosch/PiPup/pull/115)
 
 ## 0.1.5.19
 
