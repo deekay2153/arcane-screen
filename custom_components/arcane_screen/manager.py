@@ -813,6 +813,12 @@ class ScreenManager:
         data: dict[str, Any] = {
             "v": 1,
             "phase": self._phase(),
+            "screen_id": self.entry.entry_id,
+            "screen_name": self.entry.title,
+            "screen_targets": [
+                {"id": other.entry.entry_id, "name": other.entry.title, "url": other.page_url()}
+                for other in self.hass.data.get(DOMAIN, {}).values()
+            ],
             "clock24": bool(self.opts.get(OPT_CLOCK_24, False)),
             "events": self._events,
             "events_more": self._events_more,

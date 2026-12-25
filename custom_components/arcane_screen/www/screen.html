@@ -52,9 +52,11 @@ html.shown body { opacity: 1; transition: opacity .35s ease-out; }
 
 /* ---------- layout ---------- */
 #root { position: relative; box-sizing: border-box; width: 1024px; height: 600px; padding: 38px 44px 34px;
-        display: flex; flex-direction: column; gap: 16px; text-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+        display: flex; flex-direction: column; gap: 16px; text-shadow: 0 1px 3px rgba(0, 0, 0, .12); touch-action: pan-y; }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-grow: 1; }
 .left { padding-top: 6px; }
+.screen-title { margin: 0 0 4px 6px; color: var(--mut); font-size: 15px; font-weight: 700; letter-spacing: .8px; }
+.screen-title.hidden { display: none; }
 .date { font-size: 21px; font-weight: 600; color: var(--mut); padding-left: 6px; }
 .clock { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
 .time { font-size: 158px; font-weight: 600; letter-spacing: -7px; line-height: .9; font-variant-numeric: tabular-nums; text-shadow: none;
@@ -376,6 +378,7 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 <div id="root">
   <div class="top">
     <div class="left">
+      <div class="screen-title hidden" id="screenTitle"></div>
       <div class="date" id="date"></div>
       <div class="clock"><div class="time" id="time"></div><div class="ampm" id="ampm"></div></div>
       <div class="notes hidden" id="notes"></div>
@@ -468,6 +471,8 @@ html.tint-alert .glass:not(.npill):not(.on):not(.warn):not(.alert):not(.good):no
 var Q = new URLSearchParams(location.search);
 var HASH = new URLSearchParams(location.hash.slice(1));   // #feed=...&act=...  (a #fragment is never sent to a server)
 var FEED = HASH.get('feed'), ACT = HASH.get('act'), SELF_ID = Q.get('id') || 'arcane_screen';
+var DEVICE_RETURN_URL = HASH.get('device_return') || '';
+var DEVICE_RETURN_TIMER = null;
 var CUR = null;
 var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1024,6 +1029,31 @@ function movePage(delta) {
 function closePage() { PAGE = -1; clearTimeout(pageTimer); el('page').classList.add('hidden'); }
 // A wall screen should find its way home: back to the dashboard after 90 s without a tap.
 function pageIdle() { clearTimeout(pageTimer); if (PAGE >= 0) pageTimer = setTimeout(function () { closePop(); closePage(); }, 90000); }
+
+function deviceIdle() {
+  clearTimeout(DEVICE_RETURN_TIMER);
+  if (!DEVICE_RETURN_URL) return;
+  DEVICE_RETURN_TIMER = setTimeout(function () { location.replace(DEVICE_RETURN_URL); }, 90000);
+}
+function switchDevice(delta) {
+  var targets = CUR && CUR.screen_targets || [];
+  if (targets.length < 2) return;
+  var current = targets.findIndex(function (target) { return target.id === CUR.screen_id; });
+  if (current < 0) return;
+  var target = targets[(current + delta + targets.length) % targets.length];
+  if (!target || target.id === CUR.screen_id || !target.url) return;
+  var destination;
+  try { destination = new URL(target.url, location.href); } catch (_) { return; }
+  var hash = new URLSearchParams(destination.hash.slice(1));
+  hash.set('device_return', DEVICE_RETURN_URL || location.href);
+  destination.hash = hash.toString();
+  location.replace(destination.toString());
+}
+function updateScreenTitle(data) {
+  var title = el('screenTitle'), onOtherScreen = !!DEVICE_RETURN_URL;
+  title.textContent = onOtherScreen ? 'SCREEN · ' + String(data.screen_name || 'Other screen') : '';
+  title.classList.toggle('hidden', !onOtherScreen);
+}
 
 function send(body) {
   return fetch(ACT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error(r.status); });
@@ -1702,6 +1732,7 @@ function changed(key, value) { var s = JSON.stringify(value === undefined ? null
 function render(d) {
   var activePageKey = PAGE >= 0 && CUR && CUR.pages && CUR.pages[PAGE] ? CUR.pages[PAGE].key : null;
   CUR = d;
+  if (changed('screen_title', [d.screen_id, d.screen_name, !!DEVICE_RETURN_URL])) updateScreenTitle(d);
   applyPhase(d);
   var touched = false;
   if (changed('clock', d.clock24)) { tick.last = null; tick(); }
@@ -1783,6 +1814,24 @@ function connect() {
 }
 tick();
 setInterval(tick, 10000);
+deviceIdle();
+document.addEventListener('pointerdown', deviceIdle, true);
+var deviceSwipe = null;
+el('root').addEventListener('pointerdown', function (e) {
+  if (!CUR || (CUR.screen_targets || []).length < 2 || PAGE >= 0 || popOpen() ||
+      !el('cameraPage').classList.contains('hidden') || !el('energyPage').classList.contains('hidden') ||
+      !el('broadcast').classList.contains('hidden') || !el('callPicker').classList.contains('hidden') ||
+      !el('callLive').classList.contains('hidden') || !el('welcome').classList.contains('hidden') ||
+      e.target.closest('[data-btn], [data-pop], [data-note], [data-page], [data-back], [data-page-nav], [data-camera-action], [data-camera-tile], [data-energy-action], #cameraOpen, #energyOpen, #broadcastOpen, #callOpen, #exit, #banner')) return;
+  deviceSwipe = { x: e.clientX, y: e.clientY };
+});
+el('root').addEventListener('pointerup', function (e) {
+  if (!deviceSwipe) return;
+  var dx = e.clientX - deviceSwipe.x, dy = e.clientY - deviceSwipe.y;
+  deviceSwipe = null;
+  if (Math.abs(dx) >= 70 && Math.abs(dy) < 90) switchDevice(dx < 0 ? 1 : -1);
+});
+el('root').addEventListener('pointercancel', function () { deviceSwipe = null; });
 if (FEED) {
   connect();
   // EventSource gives up for good on a refused answer (Home Assistant restarting): try again.
