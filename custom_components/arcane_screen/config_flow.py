@@ -224,7 +224,7 @@ class ArcaneScreenOptions(OptionsFlow):
         return pages
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        menu_options = ["main", "general", "pages", "copy_config"]
+        menu_options = ["main", "general", "pages", "add_script", "copy_config"]
         if self._button_targets():
             menu_options.insert(2, "button_display")
         if self.config_entry.options.get(OPT_CHIPS) or any(
@@ -337,6 +337,10 @@ class ArcaneScreenOptions(OptionsFlow):
                 ),
             }),
         )
+
+    async def async_step_add_script(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Start the duplicate-capable script occurrence flow from the options menu."""
+        return await self.async_step_script_add(user_input)
 
     async def async_step_script_add(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}

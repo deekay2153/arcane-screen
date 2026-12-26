@@ -45,6 +45,7 @@
           "general": "General settings",
           "main": "Main screen (weather, calendars, chips, buttons, …)",
           "pages": "Pages (the row of buttons above the chips)",
+          "add_script": "Add script occurrence",
           "button_display": "Customize main and page buttons",
           "chip_display": "Customize main chips",
           "tile_display": "Customize page entities and sensors",
@@ -116,12 +117,16 @@
       },
       "script_data_ui": {
         "title": "Edit script variables",
-        "description": "Choose a configured script occurrence to edit its variables, or add another occurrence of a script. Each occurrence keeps its own variables.",
+        "description": "Choose a configured script occurrence to edit its variables. Use Add script occurrence to add the same script again with its own name, icon, location, and variables.",
         "data": {"script": "Script occurrence"}
       },
-      "script_add": {
+      "add_script": {
         "title": "Add a script occurrence",
-        "description": "Choose where this script should appear. You can add the same script more than once and give each occurrence its own name, icon, and variables.",
+        "description": "Add a script as a new item, even if the same script is already on the screen. Choose Main button, Main chip, Page button, or Page entity; each occurrence can have its own name, icon, and variables."
+      },
+      "script_add": {
+        "title": "Choose the script and location",
+        "description": "Choose where this occurrence should appear. The same script can be added more than once.",
         "data": {"entity_id": "Script", "scope": "Show as", "page_id": "Page", "name": "Button or chip name", "icon": "Icon"}
       },
       "script_yaml": {

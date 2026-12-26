@@ -128,7 +128,9 @@ Set **HTTPS Home Assistant URL for voice broadcast and calls** on both the calli
 
 ### Button rows and script data
 
-On the Main screen options, choose buttons from any domain. Open **Edit script variables** to choose a configured script occurrence and paste its variables as YAML. You can also add another occurrence of the same script and place it as a main screen button, main chip, page button, or page entity. Each occurrence has independent variables, and its custom button or chip name is shown in the selector so you can tell them apart. Customize its name and icon from the matching button, chip, or page entity menu.
+On the Main screen options, choose buttons from any domain. To use the same script more than once, open **Add script occurrence**. The regular entity picker hides entities already selected, so use this option to add a duplicate. Select the script, choose Main button, Main chip, Page button, or Page entity, then choose the page if needed. You can set a separate name and icon for every occurrence.
+
+After adding it, open **Edit script variables** to choose that occurrence and paste its own variables as YAML. Its customized name appears in the list, so you can tell repeated copies apart. You can also change the display name and icon later from the matching button, chip, or page entity menu. Export/import keeps every occurrence and its independent variables.
 
 Paste the service-style `data:` block or just the variables. For example:
 
@@ -138,33 +140,7 @@ data:
   segments: [4, 6, 5, 2, 1]
 ```
 
-The values become the `option` and `segments` template variables in the Home Assistant script. Export/import includes each script occurrence and its independent variables.
-
-```json
-{
-  "script.cleaning": {
-    "option": "sweeping",
-    "segments": [4, 5, 6, 2]
-  },
-  "script.full_clean": {
-    "option": "sweeping_and_mopping",
-    "segments": [6]
-  }
-}
-```
-
-For example, if `script.roborock_pro_clean` is one of your buttons and its sequence uses `{{ option }}` and `{{ segments }}`, enter:
-
-```json
-{
-  "script.roborock_pro_clean": {
-    "option": "off",
-    "segments": [21, 16, 20, 18, 17, 22, 19]
-  }
-}
-```
-
-When tapped, Home Assistant receives a `script.turn_on` call with `variables: {"option": "off", "segments": [21, 16, 20, 18, 17, 22, 19]}`. The script can then use `{{ option }}` and `{{ segments }}` in its templates. Each script button can have a different object under its own entity ID; script buttons on pages use the same **Script data** mapping.
+When tapped, Home Assistant receives a `script.turn_on` call with those values under `variables`. The script can use `{{ option }}` and `{{ segments }}` in its templates. Each occurrence has its own variable data, including copies of the same script on different screens or pages.
 
 On a page, the **Buttons header** and **Entities header** fields set section headings. To customize individual rows, open **Customize page rows and headers**, choose the page section, and add/edit rows in order. Set each row's item count from 1 to 7 and optionally enter a heading, such as “Upstairs.”
 

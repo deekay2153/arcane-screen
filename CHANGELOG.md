@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.3 (2026-12-26)
+
+- Added a direct **Add script occurrence** option. It lets the same script be placed multiple times as a main button, chip, page button, or page entity, with separate names, icons, and variables for each occurrence.
+
 ## 2026.12.2 (2026-12-26)
 
 - Added a **Dashboard** switch for each screen. It shows or dismisses the dashboard, reflects its visible state, and keeps it dismissed when switched off.
