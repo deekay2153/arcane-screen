@@ -23,7 +23,7 @@ from .feed import (
 from .manager import ScreenManager
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.BUTTON, Platform.SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 SCREEN = vol.Optional("screen")
@@ -116,8 +116,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     async def show(call: ServiceCall) -> None:
         for m in targets(call):
-            m.hidden_until = None
-            await m.async_show(force=True)
+            await m.async_enable_dashboard()
 
     async def dismiss(call: ServiceCall) -> None:
         for m in targets(call):

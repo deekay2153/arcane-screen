@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.2 (2026-12-26)
+
+- Added a **Dashboard** switch for each screen. It shows or dismisses the dashboard, reflects its visible state, and keeps it dismissed when switched off.
+- Added buttons to restart PiPup, show or hide the welcome screen, and wake the Android display.
+
 ## 2026.12.1 (2026-12-26)
 
 - Added **General settings** for screen mode, dashboard URL, broadcast URL, clock, call state, entrance controls, return timing, dimensions, and PiPup maintenance. Added short descriptions to every options menu and form.

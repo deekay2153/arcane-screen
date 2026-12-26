@@ -131,6 +131,9 @@ class ScreenManager:
         self.last_memory_trim: datetime | None = None
         self.last_error: str | None = None
         self.in_call = False
+        # This is the persistent dashboard enable state controlled by the HA switch.
+        # A normal dismiss (including an intercom call) remains temporary.
+        self.dashboard_enabled = True
         self.hidden_until: datetime | None = None
         self._unsubs: list = []
         self._push_handle = None
@@ -394,7 +397,21 @@ class ScreenManager:
         return self.hidden_until is not None and dt_util.utcnow() < self.hidden_until
 
     def _wanted(self) -> bool:
-        return not self.in_call and not self._hidden()
+        return self.dashboard_enabled and not self.in_call and not self._hidden()
+
+    async def async_enable_dashboard(self) -> None:
+        self.dashboard_enabled = True
+        self.hidden_until = None
+        if not self.in_call:
+            await self.async_show(force=True)
+        else:
+            async_dispatcher_send(self.hass, SIGNAL_STATUS.format(self.entry.entry_id))
+
+    async def async_disable_dashboard(self) -> None:
+        self.dashboard_enabled = False
+        self.hidden_until = None
+        await self.screen.dismiss()
+        self._set_status("hidden")
 
     async def async_show(self, force: bool = False) -> bool:
         now = dt_util.utcnow()
@@ -416,7 +433,7 @@ class ScreenManager:
         self._set_status("in_call" if self.in_call else "hidden")
 
     async def _watchdog(self, _now=None) -> None:
-        if self.in_call:
+        if self.in_call or not self.dashboard_enabled:
             return
         if self.hidden_until and not self._hidden():
             self.hidden_until = None
@@ -1168,6 +1185,10 @@ class ScreenManager:
     async def async_welcome(
         self, name: str, message: str, after: str, pulse_seconds: int, cameras: list[str], seconds: int, note: str
     ) -> None:
+        # A welcome display is an explicit request to put content on the screen.
+        was_disabled = not self.dashboard_enabled
+        self.dashboard_enabled = True
+        self.hidden_until = None
         now = dt_util.utcnow()
         if self._welcome_handle:
             self._welcome_handle()
@@ -1185,9 +1206,10 @@ class ScreenManager:
         self._welcome_handle = async_call_later(self.hass, seconds, _timeout)
         self.push()
         # Someone is arriving: bring the dashboard back if it was put away with the exit button.
-        if self._hidden() and not self.in_call:
-            self.hidden_until = None
+        if (was_disabled or self.status == "hidden") and not self.in_call:
             await self.async_show(force=True)
+        else:
+            async_dispatcher_send(self.hass, SIGNAL_STATUS.format(self.entry.entry_id))
 
     @callback
     def close_welcome(self, by: str = "action") -> None:

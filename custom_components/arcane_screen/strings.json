@@ -257,12 +257,19 @@
   },
   "entity": {
     "button": {
+      "restart_pipup": {"name": "Restart PiPup"},
+      "show_welcome": {"name": "Show welcome screen"},
+      "close_welcome": {"name": "Hide welcome screen"},
+      "wake_screen": {"name": "Wake screen"},
       "apply_pipup_permissions": {
         "name": "Apply PiPup permissions"
       },
       "reinstall_pipup": {
         "name": "Reinstall PiPup APK"
       }
+    },
+    "switch": {
+      "dashboard": {"name": "Dashboard"}
     },
     "sensor": {
       "status": {

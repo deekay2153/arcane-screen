@@ -16,7 +16,79 @@ from .manager import ScreenManager
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
     mgr = hass.data[DOMAIN][entry.entry_id]
-    add([ApplyPipupPermissionsButton(mgr), ReinstallPipupButton(mgr)])
+    add([
+        RestartPipupButton(mgr),
+        ShowWelcomeButton(mgr),
+        CloseWelcomeButton(mgr),
+        WakeScreenButton(mgr),
+        ApplyPipupPermissionsButton(mgr),
+        ReinstallPipupButton(mgr),
+    ])
+
+
+class RestartPipupButton(ButtonEntity):
+    """Restart PiPup on the Android screen."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "restart_pipup"
+    _attr_icon = "mdi:restart"
+
+    def __init__(self, mgr: ScreenManager) -> None:
+        self.mgr = mgr
+        self._attr_unique_id = f"{mgr.entry.entry_id}_restart_pipup"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mgr.entry.entry_id)})
+
+    async def async_press(self) -> None:
+        await self.mgr.async_restart_pipup()
+
+
+class ShowWelcomeButton(ButtonEntity):
+    """Show a simple welcome screen, using the configured screen name."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "show_welcome"
+    _attr_icon = "mdi:human-greeting"
+
+    def __init__(self, mgr: ScreenManager) -> None:
+        self.mgr = mgr
+        self._attr_unique_id = f"{mgr.entry.entry_id}_show_welcome"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mgr.entry.entry_id)})
+
+    async def async_press(self) -> None:
+        await self.mgr.async_welcome(self.mgr.entry.title, "", "", 0, [], 180, "")
+
+
+class CloseWelcomeButton(ButtonEntity):
+    """Dismiss the active welcome screen."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "close_welcome"
+    _attr_icon = "mdi:close-circle-outline"
+
+    def __init__(self, mgr: ScreenManager) -> None:
+        self.mgr = mgr
+        self._attr_unique_id = f"{mgr.entry.entry_id}_close_welcome"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mgr.entry.entry_id)})
+
+    async def async_press(self) -> None:
+        self.mgr.close_welcome()
+
+
+class WakeScreenButton(ButtonEntity):
+    """Wake the Android display using PiPup's power endpoint."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "wake_screen"
+    _attr_icon = "mdi:television-play"
+
+    def __init__(self, mgr: ScreenManager) -> None:
+        self.mgr = mgr
+        self._attr_unique_id = f"{mgr.entry.entry_id}_wake_screen"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mgr.entry.entry_id)})
+
+    async def async_press(self) -> None:
+        if not await self.mgr.screen.wake():
+            raise HomeAssistantError("Couldn't wake the Android screen through PiPup")
 
 
 class ApplyPipupPermissionsButton(ButtonEntity):
