@@ -6,6 +6,7 @@ Taps are printed here. Every 20 s a sample banner is pushed, and the power chip 
 
 For screenshots, the feed address takes options (encode them inside #feed=, e.g. #feed=%2Ffeed%3Fbuttons%3D1):
     buttons=1         show the big buttons in place of the week
+    pages=1           show the row of page buttons above the chips (tap one to open its screen)
     notice=<name>     show notices under the clock (bin, binred, rain, mix)
     banner=<name>     push one banner straight away (home, delivery, rain, gate, alarm) and no random ones
     still=1           no random banners and no changing numbers
@@ -49,6 +50,30 @@ def welcome(n):
     return {'id': 1, 'name': 'Alex', 'message': 'Front gate is opening', 'after': 'Front gate is open',
             'pulse_until': (now + datetime.timedelta(minutes=10)).isoformat(), 'note': 'Closes when the garage door shuts',
             'cams': [{'i': i, 'name': names[i]} for i in range(n)]}
+
+
+def pages():
+    ago = (datetime.datetime.now().astimezone() - datetime.timedelta(hours=1)).isoformat()
+
+    def tile(i, name, icon, text, state, tone='', actions=()):
+        return {'i': i, 'name': name, 'icon': icon, 'text': text, 'tone': tone, 'state': state, 'changed': ago, 'actions': list(actions)}
+    onoff = [{'a': 'off', 'label': 'Turn off'}]
+    return [
+        {'i': 0, 'name': 'Living room', 'icon': 'home',
+         'buttons': [{'i': 0, 'name': 'Ceiling', 'on': True, 'icon': 'bulb'}, {'i': 1, 'name': 'Floor lamp', 'on': False, 'icon': 'bulb'},
+                     {'i': 2, 'name': 'TV backlight', 'on': True, 'icon': 'power'}, {'i': 3, 'name': 'Movie time', 'on': False, 'icon': 'play'}],
+         'tiles': [tile(0, 'Temperature', 'thermo', '22.4°', '22.4'), tile(1, 'Humidity', 'drop', '48 %', '48'),
+                   tile(2, 'Air conditioner', 'snow', 'Air conditioner', 'cool', 'on', onoff), tile(3, 'Blinds', 'blinds', 'Blinds', 'open', '',
+                   [{'a': 'open', 'label': 'Open'}, {'a': 'close', 'label': 'Close'}]), tile(4, 'Window', 'window', 'Window', 'on', 'warn'),
+                   tile(5, 'Speaker', 'note', 'Speaker', 'playing', 'on', [{'a': 'playpause', 'label': 'Pause'}])]},
+        {'i': 1, 'name': 'Energy', 'icon': 'bolt', 'buttons': [],
+         'tiles': [tile(0, 'Solar', 'bolt', '2.4 kW', '2400'), tile(1, 'Grid', 'bolt', '0.3 kW', '300'), tile(2, 'Battery', 'battery', '86 %', '86'),
+                   tile(3, 'Today', 'bolt', '18.2 kWh', '18.2')]},
+        {'i': 2, 'name': 'Garden', 'icon': 'leaf',
+         'buttons': [{'i': 0, 'name': 'Sprinklers', 'on': False, 'icon': 'power'}, {'i': 1, 'name': 'Garden lights', 'on': False, 'icon': 'bulb'}],
+         'tiles': [tile(0, 'Soil moisture', 'drop', '31 %', '31'), tile(1, 'Outside', 'thermo', '19.8°', '19.8')]},
+        {'i': 3, 'name': 'Security', 'icon': 'shield', 'buttons': [], 'tiles': []},
+    ]
 
 
 def sample(buttons=False):
@@ -142,6 +167,8 @@ class Handler(BaseHTTPRequestHandler):
         banner = BANNERS.get(q.get('banner', ''))
         still = bool(q.get('still') or banner)
         data, n = sample(bool(q.get('buttons'))), 0
+        if q.get('pages') or os.environ.get('PAGES'):
+            data['pages'] = pages()
         if q.get('welcome', '') in ('0', '1', '2', '3'):
             data['welcome'] = welcome(int(q['welcome']))
             still = True

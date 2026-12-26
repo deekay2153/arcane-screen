@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - custom_components/arcane_screen/manifest.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check whether this version needs a release
+        id: version
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+          MANIFEST: custom_components/arcane_screen/manifest.json
+        run: |
+          set -euo pipefail
+          version="$(jq -er '.version | strings | select(length > 0)' "$MANIFEST")"
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
+            previous_version="$(git show "${EVENT_BEFORE}:${MANIFEST}" | jq -er '.version | strings | select(length > 0)')"
+            if [[ "$version" == "$previous_version" ]]; then
+              if git diff --quiet "$EVENT_BEFORE" "$GITHUB_SHA" -- .github/workflows/release.yml; then
+                echo "Manifest version is unchanged ($version); no release is needed."
+                exit 0
+              fi
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Download the patched PiPup APK from 2026.12.0
+        if: steps.version.outputs.version != ''
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/pergolafabio/arcane-screen/releases/download/2026.12.0/PiPup.apk \
+            --output "$RUNNER_TEMP/PiPup.apk"
+          echo '460d96d4b149ed4193f79f73384ec566603f4d01b77b32bc6836db5cf3b6c05b  PiPup.apk' \
+            | (cd "$RUNNER_TEMP" && sha256sum --check --status)
+          cd "$RUNNER_TEMP"
+          sha256sum PiPup.apk > PiPup.apk.sha256
+
+      - name: Create or update GitHub release
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          prerelease_flag=()
+          if [[ "$VERSION" == *-* || "$VERSION" =~ (a|b|rc)[0-9]+$ ]]; then
+            prerelease_flag=(--prerelease)
+          fi
+          if ! gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$VERSION" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Arcane Screen $VERSION" \
+              --generate-notes \
+              "${prerelease_flag[@]}"
+          elif [[ "$VERSION" == *-* || "$VERSION" =~ (a|b|rc)[0-9]+$ ]]; then
+            gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease
+          fi
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '[.assets[].name] | index("PiPup.apk") != null' | grep -qx true; then
+            echo "PiPup.apk is already attached to $VERSION; preserving the tested release asset."
+          else
+            gh release upload "$VERSION" \
+              "$RUNNER_TEMP/PiPup.apk" \
+              "$RUNNER_TEMP/PiPup.apk.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+          fi

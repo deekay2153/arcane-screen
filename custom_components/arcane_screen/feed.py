@@ -12,9 +12,11 @@ import asyncio
 import hmac
 import json
 import logging
+import secrets
 import time
 from ipaddress import ip_address
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
 from aiohttp import web
 
@@ -24,7 +26,17 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.network import is_cloud_connection
 from homeassistant.util.network import is_local
 
-from .const import ACT_URL, CAM_URL, DOMAIN, FEED_URL
+from .const import (
+    ACT_URL,
+    BROADCAST_AUDIO_URL,
+    BROADCAST_URL,
+    CALL_SESSION_URL,
+    CALL_START_URL,
+    CAM_URL,
+    DOMAIN,
+    FEED_URL,
+    STATIC_URL,
+)
 
 if TYPE_CHECKING:
     from .manager import ScreenManager
@@ -32,6 +44,54 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 MAX_LISTENERS = 4
 KEEPALIVE = 25
+BROADCAST_AUDIO_TTL = 360
+BROADCAST_AUDIO_MAX = 8 * 1024 * 1024
+_AUDIO_TYPES = {"audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/x-wav"}
+CALL_TTL = 7200
+CALL_RING_INTERVAL = 3
+
+
+def _call_sessions(hass: Any) -> dict[str, dict[str, Any]]:
+    return hass.data.setdefault(f"{DOMAIN}_calls", {})
+
+
+def _stop_call_chime(hass: Any, session: dict[str, Any]) -> None:
+    task = session.get("ring_task")
+    if task and task is not asyncio.current_task() and not task.done():
+        task.cancel()
+    callee = _managers_for_hass(hass).get(session["callee"])
+    if callee:
+        hass.async_create_task(callee.screen.stop_chime())
+
+
+def _finish_call(hass: Any, session: dict[str, Any], state: str) -> None:
+    session["state"] = state
+    session["updated"] = time.monotonic()
+    _stop_call_chime(hass, session)
+    managers = _managers_for_hass(hass)
+    for screen_id in (session["caller"], session["callee"]):
+        if screen_id in managers:
+            managers[screen_id].in_call = False
+
+
+def _managers_for_hass(hass: Any) -> dict[str, ScreenManager]:
+    return hass.data.get(DOMAIN, {})
+
+
+def _expire_calls(hass: Any) -> None:
+    now = time.monotonic()
+    for call_id, session in list(_call_sessions(hass).items()):
+        age = now - session["created"]
+        state = session["state"]
+        if state == "ringing" and age > 60:
+            _finish_call(hass, session, "missed")
+        elif state in {"ended", "declined", "missed"} and now - session["updated"] > 30:
+            _call_sessions(hass).pop(call_id, None)
+        elif state == "accepted" and now - session["updated"] > 90:
+            _finish_call(hass, session, "ended")
+        elif age > CALL_TTL:
+            _finish_call(hass, session, "ended")
+            _call_sessions(hass).pop(call_id, None)
 
 
 class Line:
@@ -161,8 +221,9 @@ class CamView(HomeAssistantView):
         from homeassistant.components import camera  # noqa: PLC0415 - only needed for this view
 
         mgr = _find(request, key, screen)
+        source = request.query.get("source", "welcome")
         try:
-            eid = mgr.welcome_camera(int(i)) if mgr else None
+            eid = (mgr.configured_camera(int(i)) if source == "main" else mgr.welcome_camera(int(i))) if mgr else None
         except ValueError:
             eid = None
         if eid is None:
@@ -175,7 +236,8 @@ class CamView(HomeAssistantView):
             width = 640
 
         async def frame() -> bytes | None:
-            if mgr.welcome_camera(int(i)) != eid:
+            current = mgr.configured_camera(int(i)) if source == "main" else mgr.welcome_camera(int(i))
+            if current != eid:
                 return None
             try:
                 return (await camera.async_get_image(hass, eid, timeout=10, width=width)).content
@@ -187,3 +249,287 @@ class CamView(HomeAssistantView):
         if body is None:
             raise web.HTTPNotFound
         return web.Response(body=body, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=30"})
+
+
+class BroadcastView(HomeAssistantView):
+    """Receive a short voice clip and ask selected Arcane Screens to play it through PiPup."""
+
+    url = BROADCAST_URL
+    name = "api:arcane_screen:broadcast"
+    requires_auth = False
+
+    async def post(self, request: web.Request, key: str, screen: str) -> web.Response:
+        source = _find(request, key, screen)
+        if source is None or not source.broadcast_url:
+            raise web.HTTPNotFound
+        content_type = request.content_type.lower()
+        if content_type not in _AUDIO_TYPES:
+            raise web.HTTPUnsupportedMediaType
+        try:
+            targets = json.loads(request.headers.get("X-Arcane-Targets", "[]"))
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        managers = _managers(request)
+        if not isinstance(targets, list) or not targets or len(targets) > 16 or any(
+            not isinstance(target, str) or target not in managers or target == screen for target in targets
+        ):
+            raise web.HTTPBadRequest
+        try:
+            repeats = int(request.headers.get("X-Arcane-Repeats", "1"))
+            clip_seconds = int(request.headers.get("X-Arcane-Duration", "1"))
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        if not 1 <= repeats <= 5 or not 1 <= clip_seconds <= 60:
+            raise web.HTTPBadRequest
+
+        chunks: list[bytes] = []
+        length = 0
+        async for chunk in request.content.iter_chunked(64 * 1024):
+            length += len(chunk)
+            if length > BROADCAST_AUDIO_MAX:
+                raise web.HTTPRequestEntityTooLarge(max_size=BROADCAST_AUDIO_MAX, actual_size=length)
+            chunks.append(chunk)
+        if not length:
+            raise web.HTTPBadRequest
+
+        hass = request.app[KEY_HASS]
+        token = secrets.token_urlsafe(32)
+        audio_store = hass.data.setdefault(f"{DOMAIN}_broadcast_audio", {})
+        now = time.monotonic()
+        for old_token, (expires, _, _) in list(audio_store.items()):
+            if expires <= now:
+                audio_store.pop(old_token, None)
+        audio_store[token] = (now + BROADCAST_AUDIO_TTL, b"".join(chunks), content_type)
+        base = source.broadcast_url
+        audio_url = f"{base}{BROADCAST_AUDIO_URL.format(token=token)}"
+        selected = [managers[target_id] for target_id in dict.fromkeys(targets)]
+
+        async def send_repeated(target: ScreenManager) -> bool:
+            for attempt in range(repeats):
+                if not await target.screen.play_sound(audio_url, source.entry.title):
+                    return False
+                if attempt + 1 < repeats:
+                    # Let PiPup finish the current clip before starting it again.
+                    await asyncio.sleep(clip_seconds + 1)
+            return True
+
+        results = await asyncio.gather(
+            *(send_repeated(target) for target in selected),
+            return_exceptions=True,
+        )
+        delivered = sum(result is True for result in results)
+        return web.json_response({"delivered": delivered, "total": len(set(targets)), "repeats": repeats})
+
+
+class BroadcastAudioView(HomeAssistantView):
+    """Serve a short-lived audio clip to PiPup on the local network."""
+
+    url = BROADCAST_AUDIO_URL
+    name = "api:arcane_screen:broadcast_audio"
+    requires_auth = False
+
+    async def get(self, request: web.Request, token: str) -> web.Response:
+        try:
+            if not is_local(ip_address(request.remote)) or is_cloud_connection(request.app[KEY_HASS]):
+                raise web.HTTPNotFound
+        except ValueError:
+            raise web.HTTPNotFound from None
+        audio_store = request.app[KEY_HASS].data.get(f"{DOMAIN}_broadcast_audio", {})
+        now = time.monotonic()
+        for old_token, (expires, _, _) in list(audio_store.items()):
+            if expires <= now:
+                audio_store.pop(old_token, None)
+        item = audio_store.get(token)
+        if item is None or item[0] <= now:
+            raise web.HTTPNotFound
+        return web.Response(
+            body=item[1],
+            content_type=item[2],
+            headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
+
+class CallStartView(HomeAssistantView):
+    """Start a screen-to-screen WebRTC call and ring the selected screen."""
+
+    url = CALL_START_URL
+    name = "api:arcane_screen:call_start"
+    requires_auth = False
+
+    async def post(self, request: web.Request, key: str, screen: str) -> web.Response:
+        caller = _find(request, key, screen)
+        if caller is None or not caller.broadcast_url:
+            raise web.HTTPNotFound
+        try:
+            body = await request.json()
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        target_id = body.get("target") if isinstance(body, dict) else None
+        managers = _managers(request)
+        callee = managers.get(target_id) if isinstance(target_id, str) else None
+        if callee is None or callee is caller or not callee.broadcast_url:
+            raise web.HTTPBadRequest
+        _expire_calls(request.app[KEY_HASS])
+        if caller.in_call or callee.in_call:
+            return web.json_response({"error": "busy"}, status=409)
+
+        call_id = secrets.token_urlsafe(12)
+        token = secrets.token_urlsafe(32)
+        now = time.monotonic()
+        session = {
+            "caller": caller.entry.entry_id,
+            "callee": callee.entry.entry_id,
+            "caller_name": caller.entry.title,
+            "callee_name": callee.entry.title,
+            "token": token,
+            "created": now,
+            "updated": now,
+            "state": "ringing",
+            "sequence": 0,
+            "messages": [],
+            "ring_lock": asyncio.Lock(),
+            "ring_task": None,
+        }
+        _call_sessions(request.app[KEY_HASS])[call_id] = session
+        caller.in_call = callee.in_call = True
+        call_url = (
+            f"{callee.broadcast_url}{STATIC_URL}/call.html?call={call_id}&token={token}"
+            f"&role=callee&caller={quote(caller.entry.title)}"
+        )
+        width = int(callee.opts.get("width", 1024))
+        height = int(callee.opts.get("height", 600))
+        if not await callee.screen.wake():
+            _finish_call(request.app[KEY_HASS], session, "ended")
+            _call_sessions(request.app[KEY_HASS]).pop(call_id, None)
+            return web.json_response({"error": "unreachable"}, status=502)
+        # PiPup intentionally doesn't replay a popup sound when updating the same popup id in place.
+        # Remove the dashboard popup first so the incoming call is a fresh popup and its chime plays.
+        if not await callee.screen.dismiss() or not await callee.screen.show(call_url, width, height, sound="default"):
+            _finish_call(request.app[KEY_HASS], session, "ended")
+            _call_sessions(request.app[KEY_HASS]).pop(call_id, None)
+            return web.json_response({"error": "unreachable"}, status=502)
+        session["ring_task"] = asyncio.create_task(_repeat_call_chime(callee, session))
+        return web.json_response({"call": call_id, "token": token, "target": callee.entry.title})
+
+
+async def _repeat_call_chime(callee: ScreenManager, session: dict[str, Any]) -> None:
+    """Repeat PiPup's native chime without rebuilding the incoming-call popup."""
+    try:
+        while session["state"] == "ringing":
+            await asyncio.sleep(CALL_RING_INTERVAL)
+            async with session["ring_lock"]:
+                if session["state"] != "ringing":
+                    return
+                if not await callee.screen.play_chime():
+                    _LOGGER.warning(
+                        "%s: PiPup did not accept sound-only playback; repeat ringing needs an app build with POST /sound",
+                        callee.entry.title,
+                    )
+                    return
+    except asyncio.CancelledError:
+        return
+
+
+class CallSessionView(HomeAssistantView):
+    """Short-polling WebRTC signaling endpoint for one local screen call."""
+
+    url = CALL_SESSION_URL
+    name = "api:arcane_screen:call_session"
+    requires_auth = False
+
+    def _session(self, request: web.Request, call_id: str, token: str, role: str) -> dict[str, Any] | None:
+        hass = request.app[KEY_HASS]
+        try:
+            if not is_local(ip_address(request.remote)) or is_cloud_connection(hass):
+                return None
+        except ValueError:
+            return None
+        _expire_calls(hass)
+        session = _call_sessions(hass).get(call_id)
+        if session is None or not hmac.compare_digest(token, session["token"]):
+            return None
+        if role not in {"caller", "callee"}:
+            return None
+        screen_id = session[role]
+        manager = _managers_for_hass(hass).get(screen_id)
+        if manager is None or manager.broadcast_url == "":
+            return None
+        return session
+
+    async def get(self, request: web.Request, call_id: str, token: str) -> web.Response:
+        role = request.query.get("role", "")
+        session = self._session(request, call_id, token, role)
+        if session is None:
+            raise web.HTTPNotFound
+        if session["state"] == "accepted":
+            session["updated"] = time.monotonic()
+        try:
+            after = max(0, int(request.query.get("after", "0")))
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        messages = [m for m in session["messages"] if m["to"] == role and m["seq"] > after]
+        callee = _managers_for_hass(request.app[KEY_HASS]).get(session["callee"])
+        if callee is None:
+            raise web.HTTPNotFound
+        return web.json_response({
+            "state": session["state"], "messages": messages,
+            "sequence": session["sequence"], "caller": session["caller_name"],
+            "return_url": callee.page_url(),
+        }, headers={"Cache-Control": "no-store"})
+
+    async def post(self, request: web.Request, call_id: str, token: str) -> web.Response:
+        try:
+            body = await request.json()
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        if not isinstance(body, dict):
+            raise web.HTTPBadRequest
+        role, kind = body.get("role"), body.get("type")
+        if not isinstance(role, str) or not isinstance(kind, str):
+            raise web.HTTPBadRequest
+        session = self._session(request, call_id, token, role)
+        if session is None or kind not in {"accept", "decline", "offer", "answer", "hangup"}:
+            raise web.HTTPNotFound
+        if kind in {"offer", "answer"}:
+            data = body.get("data")
+            if not isinstance(data, dict) or len(json.dumps(data)) > 64_000:
+                raise web.HTTPBadRequest
+        else:
+            data = None
+
+        hass = request.app[KEY_HASS]
+        if kind == "accept" and role == "callee":
+            async with session["ring_lock"]:
+                if session["state"] != "ringing":
+                    return web.json_response({"error": "invalid_state"}, status=409)
+                session["state"] = "accepted"
+                ring_task = session.get("ring_task")
+                if ring_task and not ring_task.done():
+                    ring_task.cancel()
+            callee = _managers_for_hass(hass).get(session["callee"])
+            if callee:
+                await callee.screen.stop_chime()
+        elif kind == "decline" and role == "callee":
+            if session["state"] != "ringing":
+                return web.json_response({"error": "invalid_state"}, status=409)
+            _finish_call(hass, session, "declined")
+        elif kind == "hangup":
+            _finish_call(hass, session, "ended")
+        elif kind == "offer" and role == "caller" and session["state"] == "ringing":
+            session["sequence"] += 1
+            session["messages"].append({
+                "seq": session["sequence"], "to": "callee", "type": kind, "data": data,
+            })
+            if len(session["messages"]) > 32:
+                session["messages"] = session["messages"][-32:]
+        elif kind == "answer" and role == "callee" and session["state"] == "accepted":
+            session["sequence"] += 1
+            session["messages"].append({
+                "seq": session["sequence"], "to": "caller", "type": kind, "data": data,
+            })
+            if len(session["messages"]) > 32:
+                session["messages"] = session["messages"][-32:]
+        else:
+            return web.json_response({"error": "invalid_state"}, status=409)
+        session["updated"] = time.monotonic()
+        return web.json_response({"state": session["state"]}, headers={"Cache-Control": "no-store"})

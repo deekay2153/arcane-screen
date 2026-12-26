@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
@@ -71,6 +72,38 @@ async def test_build_and_show(hass: HomeAssistant, no_screen) -> None:
     assert hass.states.get("sensor.hall_screen_dashboard") is not None
 
 
+async def test_home_assistant_dashboard_display_mode(hass: HomeAssistant, no_screen) -> None:
+    entry = await _setup(hass, {})
+    mgr = hass.data[DOMAIN][entry.entry_id]
+
+    hass.config_entries.async_update_entry(
+        entry,
+        options={**entry.options, "screen_mode": "home_assistant", "dashboard_path": "/dashboard-energy/energy"},
+    )
+    assert mgr.page_url() == "http://10.0.0.2:8123/dashboard-energy/energy"
+
+    hass.config_entries.async_update_entry(
+        entry,
+        options={**entry.options, "dashboard_path": "//example.org/lovelace/0"},
+    )
+    assert mgr.page_url() == "http://10.0.0.2:8123/lovelace/0"
+
+
+async def test_main_screen_limits(hass: HomeAssistant, no_screen) -> None:
+    entry = await _setup(
+        hass,
+        {
+            "chips": [f"sensor.test_{i}" for i in range(10)],
+            "buttons": ["input_boolean.lamp"] * 8,
+        },
+    )
+    mgr = hass.data[DOMAIN][entry.entry_id]
+    assert len(mgr.chips) == 8
+    assert len(mgr.buttons) == 6
+    assert len(mgr.build()["chips"]) == 8
+    assert len(mgr.build()["buttons"]) == 6
+
+
 async def test_call_hides_and_returns(hass: HomeAssistant, no_screen) -> None:
     entry = await _setup(hass, {"call_entity": "sensor.call"})
     mgr = hass.data[DOMAIN][entry.entry_id]
@@ -112,11 +145,102 @@ async def test_feed_and_act(hass: HomeAssistant, hass_client_no_auth, no_screen)
     resp.close()
 
 
+async def test_script_button_passes_variables(hass: HomeAssistant, no_screen) -> None:
+    script_vars = {"option": "off", "segments": [21, 16, 20, 18, 17, 22, 19]}
+    entry = await _setup(
+        hass,
+        {"buttons": ["script.roborock_pro_clean"], "script_data": {"script.roborock_pro_clean": script_vars}},
+    )
+    mgr = hass.data[DOMAIN][entry.entry_id]
+    with patch.object(hass.services, "async_call", new=AsyncMock()) as async_call:
+        assert await mgr.async_page_action({"kind": "button", "i": 0})
+    async_call.assert_awaited_once_with(
+        "script",
+        "turn_on",
+        {
+            "entity_id": "script.roborock_pro_clean",
+            "variables": script_vars,
+        },
+        blocking=False,
+    )
+
+
+async def test_pages(hass: HomeAssistant, hass_client_no_auth, no_screen) -> None:
+    entry = await _setup(
+        hass,
+        {"pages": [{"name": "Living room", "icon": "home", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power", "lock.front"],
+                    "button_rows": [1], "button_row_headers": ["", "Upstairs"]},
+                   {"name": "Empty", "icon": "nope", "buttons": [], "tiles": []}]},
+    )
+    mgr = hass.data[DOMAIN][entry.entry_id]
+    pages = mgr.build()["pages"]
+    assert [p["name"] for p in pages] == ["Living room", "Empty"]
+    assert pages[1]["icon"] == "grid"                       # unknown icons fall back
+    assert pages[0]["buttons"][0]["name"] == "Lounge lamp" and pages[0]["tiles"][0]["text"] == "2.4 kW"
+    assert pages[0]["button_rows"] == [1]
+    assert pages[0]["button_row_headers"] == ["", "Upstairs"]
+    client = await hass_client_no_auth()
+    url = f"/api/arcane_screen/act/{KEY}/{entry.entry_id}"
+    assert (await client.post(url, json={"kind": "button", "i": 0, "p": 0})).status == 200
+    await hass.async_block_till_done()
+    assert hass.states.get("input_boolean.lamp").state == "on"
+    assert (await client.post(url, json={"kind": "chip", "i": 1, "p": 0, "a": "open"})).status == 409   # lock: view-only
+    assert (await client.post(url, json={"kind": "button", "i": 0, "p": 1})).status == 409               # nothing there
+    assert (await client.post(url, json={"kind": "button", "i": 0, "p": 5})).status == 409               # no such page
+
+
+async def test_options_pages(hass: HomeAssistant, no_screen) -> None:
+    entry = await _setup(hass, {"chips": ["sensor.power"]})
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    assert r["type"] is FlowResultType.MENU
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "pages"})
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"page": "new"})
+    assert r["step_id"] == "page"
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"name": "Garden", "icon": "leaf", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power"],
+                       "button_rows": "[1]", "button_row_headers": "[\"\",\"Upstairs\"]"}
+    )
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["chips"] == ["sensor.power"]       # the main screen's options are kept
+    assert entry.options["pages"][0]["name"] == "Garden"
+    assert entry.options["pages"][0]["button_rows"] == [1]
+    assert entry.options["pages"][0]["button_row_headers"] == ["", "Upstairs"]
+
+
+async def test_import_screen_options(hass: HomeAssistant, no_screen) -> None:
+    entry = await _setup(hass, {"buttons": ["input_boolean.lamp"]})
+    imported = {
+        "buttons": ["script.roborock_pro_clean"],
+        "script_data": {"script.roborock_pro_clean": {"option": "off", "segments": [21, 16, 20]}},
+        "future_ui_option": {"mode": "compact"},
+        "button_rows": [3],  # legacy main-screen setting is discarded on import
+        "pages": [{"name": "Upstairs", "icon": "home", "buttons": ["input_boolean.lamp"], "tiles": ["sensor.power"],
+                   "button_rows": [1], "button_row_headers": ["", "Bedroom"]}],
+    }
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "copy_config"})
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"operation": "import"})
+    assert r["step_id"] == "import_config"
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"config_json": json.dumps(imported)}
+    )
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["script_data"]["script.roborock_pro_clean"]["segments"] == [21, 16, 20]
+    assert entry.options["pages"][0]["name"] == "Upstairs"
+    assert entry.options["pages"][0]["button_row_headers"] == ["", "Bedroom"]
+    assert entry.options["future_ui_option"] == {"mode": "compact"}
+    assert "button_rows" not in entry.options
+
+
 async def test_static_page(hass: HomeAssistant, hass_client_no_auth, no_screen) -> None:
     await _setup(hass, {})
     client = await hass_client_no_auth()
     r = await client.get("/arcane_screen_static/screen.html")
-    assert r.status == 200 and "EventSource" in await r.text()
+    body = await r.text()
+    assert r.status == 200 and "EventSource" in body and 'id="pageExit"' in body
+    assert 'data-page-nav="prev"' in body and 'data-page-nav="next"' in body
 
 
 async def test_config_flow_android(hass: HomeAssistant, no_screen) -> None:
@@ -280,3 +404,39 @@ async def test_old_android_refused(hass: HomeAssistant) -> None:
         with pytest.raises(ScreenError, match="Android 4.4.2"):
             await screen.install_pipup()
     client.assert_not_called()
+
+
+async def test_pipup_install_allows_version_downgrade(hass: HomeAssistant) -> None:
+    from custom_components.arcane_screen.device import Screen
+
+    screen = Screen(hass, "10.0.0.7", 5555)
+    dev = type("Device", (), {"shell": AsyncMock(side_effect=[
+        "Failure [INSTALL_FAILED_VERSION_DOWNGRADE]",
+        "Success",
+    ])})()
+
+    assert await screen._install_pipup_apk(dev) == "Success"
+    assert [call.args[0] for call in dev.shell.await_args_list] == [
+        "pm install -r /data/local/tmp/pipup.apk",
+        "pm install -r -d /data/local/tmp/pipup.apk",
+    ]
+
+
+async def test_pipup_install_uninstalls_only_if_downgrade_is_rejected(hass: HomeAssistant) -> None:
+    from custom_components.arcane_screen.device import Screen
+
+    screen = Screen(hass, "10.0.0.8", 5555)
+    dev = type("Device", (), {"shell": AsyncMock(side_effect=[
+        "Failure [INSTALL_FAILED_VERSION_DOWNGRADE]",
+        "Failure [INSTALL_FAILED_VERSION_DOWNGRADE]",
+        "Success",
+        "Success",
+    ])})()
+
+    assert await screen._install_pipup_apk(dev) == "Success"
+    assert [call.args[0] for call in dev.shell.await_args_list] == [
+        "pm install -r /data/local/tmp/pipup.apk",
+        "pm install -r -d /data/local/tmp/pipup.apk",
+        "pm uninstall nl.rogro82.pipup",
+        "pm install -r /data/local/tmp/pipup.apk",
+    ]

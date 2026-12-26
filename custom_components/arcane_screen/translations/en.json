@@ -39,38 +39,235 @@
   "options": {
     "step": {
       "init": {
+        "title": "Arcane Screen options",
+        "description": "Choose what appears on this screen, edit its pages and controls, or change general device settings.",
+        "menu_options": {
+          "general": "General settings",
+          "main": "Main screen (weather, calendars, chips, buttons, …)",
+          "pages": "Pages (the row of buttons above the chips)",
+          "add_script": "Add script occurrence",
+          "button_display": "Customize main and page buttons",
+          "chip_display": "Customize main chips",
+          "tile_display": "Customize page entities and sensors",
+          "script_data_ui": "Edit script variables",
+          "reorder_items": "Arrange item order",
+          "page_layout": "Customize page rows and headers",
+          "copy_config": "Export / import configuration"
+        }
+      },
+      "pages": {
+        "title": "Pages",
+        "description": "Each page is a button in a row above the chips. Tapping it opens a clean screen with its own buttons and entities. Pick a page to change, or add a new one (up to 8).",
+        "data": {
+          "page": "Page"
+        }
+      },
+      "general": {
+        "title": "General screen settings",
+        "description": "Set how the screen opens, voice and call access, clock and door controls, and PiPup maintenance. Home Assistant dashboard mode loads the dashboard path below inside PiPup; Arcane Screen mode shows the built-in dashboard.",
+        "data": {
+          "call_entity": "Intercom call entity (optional)",
+          "clock_24h": "24-hour clock",
+          "open_entrances": "Allow chip controls for gates, garage doors and doors",
+          "broadcast_url": "HTTPS Home Assistant URL for voice broadcast and calls (optional)",
+          "screen_mode": "Screen to display",
+          "dashboard_path": "Home Assistant dashboard path (used in Home Assistant mode)",
+          "return_minutes": "Return to the screen after this many minutes",
+          "restart_enabled": "Restart PiPup nightly",
+          "auto_memory_trim": "Automatically trim PiPup memory when needed",
+          "restart_time": "Nightly restart time (only used when enabled)",
+          "width": "Screen width in pixels",
+          "height": "Screen height in pixels"
+        }
+      },
+      "copy_config": {
+        "title": "Export or import screen config",
+        "description": "Export copies this screen's options as JSON. Import replaces this screen's options with the JSON from another screen.",
+        "data": {"operation": "Choose export or import"}
+      },
+      "button_display": {
+        "title": "Choose a button to customize",
+        "description": "Select a big button from the Main screen or a page. You can give each button its own display name and icon.",
+        "data": {"button": "Big button"}
+      },
+      "button_display_edit": {
+        "title": "Customize button: {button}",
+        "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
+        "data": {"name": "Button name", "icon": "Button icon"}
+      },
+      "chip_display": {
+        "title": "Choose a Main screen chip",
+        "description": "Select a chip to customize its displayed name and icon.",
+        "data": {"chip": "Main screen chip"}
+      },
+      "chip_display_edit": {
+        "title": "Customize chip: {chip}",
+        "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
+        "data": {"name": "Chip name", "icon": "Chip icon"}
+      },
+      "tile_display": {
+        "title": "Choose a page entity or sensor",
+        "description": "Select a tile from one of the pages to customize its displayed name and icon.",
+        "data": {"tile": "Page entity or sensor"}
+      },
+      "tile_display_edit": {
+        "title": "Customize page tile: {tile}",
+        "description": "Leave the name empty or choose Default for the icon to use the entity's normal display.",
+        "data": {"name": "Tile name", "icon": "Tile icon"}
+      },
+      "script_data_ui": {
+        "title": "Edit script variables",
+        "description": "Choose a configured script occurrence to edit its variables. Use Add script occurrence to add the same script again with its own name, icon, location, and variables.",
+        "data": {"script": "Script occurrence"}
+      },
+      "add_script": {
+        "title": "Add a script occurrence",
+        "description": "Add a script as a new item, even if the same script is already on the screen. Choose Main button, Main chip, Page button, or Page entity; each occurrence can have its own name, icon, and variables."
+      },
+      "script_add": {
+        "title": "Choose the script and location",
+        "description": "Choose where this occurrence should appear. The same script can be added more than once.",
+        "data": {"entity_id": "Script", "scope": "Show as", "page_id": "Page", "name": "Button or chip name", "icon": "Icon"}
+      },
+      "script_yaml": {
+        "title": "Script variables: {script}",
+        "description": "Paste YAML in the Home Assistant service format using a data: block, or paste just the variables. Save an empty data block to clear the variables.",
+        "data": {"yaml": "Script data (YAML)"}
+      },
+      "reorder_items": {
+        "title": "Choose items to arrange",
+        "description": "Choose the main screen or page section whose item order you want to change.",
+        "data": {"section": "Section"}
+      },
+      "reorder_items_edit": {
+        "title": "Arrange items",
+        "description": "Choose an item and the position where it should appear. Position 1 is first.",
+        "data": {"item": "Item", "position": "Position"}
+      },
+      "page_layout": {
+        "title": "Choose page rows to customize",
+        "description": "Select the page's buttons or entities. Then add, edit, or remove rows and set each row's item count and optional heading.",
+        "data": {"section": "Page section"}
+      },
+      "page_layout_rows": {
+        "title": "Page row layout",
+        "description": "Choose a row to edit, add another row, or save the layout.",
+        "data": {"row": "Row"}
+      },
+      "page_layout_row": {
+        "title": "Edit page row",
+        "description": "Set how many {item_type} appear in this row (up to 7) and an optional heading above it.",
+        "data": {"size": "Items in this row", "header": "Row heading", "delete": "Delete this row"}
+      },
+      "export_config": {
+        "title": "Export screen config",
+        "description": "Copy all JSON from the field below. On the other screen, open Export / import configuration and choose Import.",
+        "data": {"config_json": "Configuration JSON"}
+      },
+      "import_config": {
+        "title": "Import screen config",
+        "description": "Paste the JSON exported from the source screen. This replaces the current screen's options, including its pages.",
+        "data": {"config_json": "Configuration JSON"}
+      },
+      "page": {
+        "title": "Page: {page}",
+        "description": "Big buttons toggle lights and switches, or run scripts and scenes. Customize their names and icons from the options menu. Entities show as tiles with their state (sensors, alarm, covers, climate…); a tap opens a card with the same controls as a chip.",
+        "data": {
+          "name": "Name on the button",
+          "icon": "Icon",
+          "buttons": "Big buttons (unlimited, up to 7 per row)",
+          "tiles": "Entities and sensors (unlimited, up to 7 per row)",
+          "tile_columns": "Entities per row by default",
+          "visible": "Show this page on this screen",
+          "header": "Optional buttons header",
+          "tile_header": "Optional entities header",
+          "position": "Position in the row",
+          "delete": "Delete this page"
+        }
+      },
+      "main": {
         "title": "What the screen shows",
+        "description": "Choose the weather, calendar, camera and energy content for this screen, plus its main chips and big buttons. Use General settings to choose Arcane Screen or a Home Assistant dashboard and change device-wide behavior.",
         "data": {
           "weather": "Weather",
           "weather_hourly": "Hourly weather (optional, if your provider keeps hourly on a separate entity)",
           "calendars": "Calendars (Up next)",
+          "cameras": "Cameras (camera page)",
+          "energy_dashboard": "Enable Energy dashboard page",
           "chips": "Chips along the bottom (up to 8)",
-          "buttons": "Big buttons (up to 6, replace the week forecast)",
-          "buttons_when": "Show the big buttons only while this is on (optional)",
-          "call_entity": "Intercom call entity (optional): the dashboard steps aside while it isn't idle",
-          "clock_24h": "24-hour clock",
-          "open_entrances": "Let chips open gates, garage doors and doors (anyone who can reach the screen's network could)",
-          "return_minutes": "Come back this many minutes after the exit button",
-          "restart_time": "Nightly PiPup restart time",
-          "width": "Screen width (px)",
-          "height": "Screen height (px)"
+          "buttons": "Big buttons (up to 6; replace the week forecast)",
+          "buttons_when": "Show the big buttons only while this is on (optional)"
         }
       }
     },
     "error": {
-      "too_many_chips": "Pick 8 or fewer.",
-      "too_many_buttons": "Pick 6 or fewer."
+      "too_many_chips": "Too many chips.",
+      "too_many_buttons": "Too many buttons.",
+      "too_many_pages": "There are already 8 pages: change or delete one.",
+      "too_many_page_buttons": "Too many page buttons.",
+      "too_many_tiles": "Too many entities.",
+      "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7 and row headers as a JSON list of strings.",
+      "invalid_script_variable": "Select a valid script and placement. Check that the selected page exists and the placement has room.",
+      "invalid_import": "That configuration JSON is invalid or contains unsupported options. Export it again from another Arcane Screen entry."
     }
   },
   "selector": {
+    "config_transfer": {
+      "options": {"export": "Export", "import": "Import"}
+    },
+    "page_icon": {
+      "options": {
+        "grid": "Grid",
+        "home": "House",
+        "bulb": "Light bulb",
+        "power": "Power",
+        "fan": "Fan",
+        "thermo": "Thermometer",
+        "flame": "Flame",
+        "snow": "Snowflake",
+        "drop": "Water drop",
+        "bolt": "Lightning bolt",
+        "shield": "Shield",
+        "lock": "Lock",
+        "door": "Door",
+        "garage": "Garage",
+        "blinds": "Blinds",
+        "window": "Window",
+        "person": "Person",
+        "note": "Music",
+        "play": "Play",
+        "sun": "Sun",
+        "leaf": "Leaf",
+        "battery": "Battery",
+        "bell": "Bell"
+      }
+    },
     "platform": {
       "options": {
         "hikvision": "Hikvision indoor station",
         "android": "Other Android screen"
       }
+    },
+    "script_value_type": {
+      "options": {"text": "Text", "number": "Number", "boolean": "True / false", "json": "JSON (list or object)"}
     }
   },
   "entity": {
+    "button": {
+      "restart_pipup": {"name": "Restart PiPup"},
+      "show_welcome": {"name": "Show welcome screen"},
+      "close_welcome": {"name": "Hide welcome screen"},
+      "wake_screen": {"name": "Wake screen"},
+      "apply_pipup_permissions": {
+        "name": "Apply PiPup permissions"
+      },
+      "reinstall_pipup": {
+        "name": "Reinstall PiPup APK"
+      }
+    },
+    "switch": {
+      "dashboard": {"name": "Dashboard"}
+    },
     "sensor": {
       "status": {
         "name": "Dashboard",
@@ -82,6 +279,37 @@
           "reconnecting": "Reconnecting",
           "offline": "Offline"
         }
+      },
+      "pipup_diagnostics": {
+        "name": "PiPup health summary",
+        "state": {
+          "ok": "OK",
+          "attention": "Attention needed",
+          "unknown": "Unknown",
+          "unavailable": "Unavailable"
+        }
+      },
+      "pipup_installed_version": {
+        "name": "Installed PiPup version"
+      },
+      "pipup_microphone": {
+        "name": "PiPup microphone access",
+        "state": {"granted": "Granted", "not_granted": "Not granted", "not_required": "Not required", "unknown": "Unknown", "unavailable": "Unavailable"}
+      },
+      "pipup_overlay": {
+        "name": "PiPup overlay access",
+        "state": {"granted": "Granted", "not_granted": "Not granted", "not_required": "Not required", "unknown": "Unknown", "unavailable": "Unavailable"}
+      },
+      "pipup_audio_routing": {
+        "name": "PiPup audio settings access",
+        "state": {"granted": "Granted", "not_granted": "Not granted", "not_required": "Not required", "unknown": "Unknown", "unavailable": "Unavailable"}
+      },
+      "pipup_notifications": {
+        "name": "PiPup notification permission",
+        "state": {"granted": "Granted", "not_granted": "Not granted", "not_required": "Not required", "unknown": "Unknown", "unavailable": "Unavailable"}
+      },
+      "pipup_memory": {
+        "name": "PiPup memory use"
       }
     }
   },
@@ -143,6 +371,16 @@
     "restart_pipup": {
       "name": "Restart PiPup",
       "description": "Restarts PiPup on the screen (frees its memory) and shows the dashboard again.",
+      "fields": {
+        "screen": {
+          "name": "Screen",
+          "description": "Leave empty for every screen."
+        }
+      }
+    },
+    "open_pipup_app_settings": {
+      "name": "Open PiPup status and settings",
+      "description": "Opens PiPup's own status and permission screen on the selected screen. Tapping the PiPup app icon opens the Arcane dashboard.",
       "fields": {
         "screen": {
           "name": "Screen",

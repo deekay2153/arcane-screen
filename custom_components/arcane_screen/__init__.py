@@ -11,17 +11,19 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers.storage import Store
 import homeassistant.helpers.config_validation as cv
 
-from .const import CONF_ADB_PORT, CONF_HOST, DOMAIN, STATIC_URL
+from .const import CONF_ADB_PORT, CONF_HOST, DOMAIN, PIPUP_VERSION, STATIC_URL
 from .device import Screen, ScreenError
-from .feed import ActView, CamView, FeedView
+from .feed import (
+    ActView, BroadcastAudioView, BroadcastView, CallSessionView, CallStartView, CamView, FeedView,
+)
 from .manager import ScreenManager
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 SCREEN = vol.Optional("screen")
@@ -70,6 +72,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.http.register_view(FeedView())
     hass.http.register_view(ActView())
     hass.http.register_view(CamView())
+    hass.http.register_view(BroadcastView())
+    hass.http.register_view(BroadcastAudioView())
+    hass.http.register_view(CallStartView())
+    hass.http.register_view(CallSessionView())
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "www"), True)]
     )
@@ -110,8 +116,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     async def show(call: ServiceCall) -> None:
         for m in targets(call):
-            m.hidden_until = None
-            await m.async_show(force=True)
+            await m.async_enable_dashboard()
 
     async def dismiss(call: ServiceCall) -> None:
         for m in targets(call):
@@ -121,10 +126,31 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         for m in targets(call):
             await m.async_restart_pipup()
 
+    async def open_pipup_notification_settings(call: ServiceCall) -> None:
+        for m in targets(call):
+            try:
+                await m.screen.open_pipup_notification_settings()
+            except ScreenError as err:
+                raise HomeAssistantError(str(err)) from err
+
+    async def open_pipup_app_settings(call: ServiceCall) -> None:
+        for m in targets(call):
+            try:
+                await m.screen.open_pipup_app_settings()
+            except ScreenError as err:
+                raise HomeAssistantError(str(err)) from err
+
+    async def open_system_settings(call: ServiceCall) -> None:
+        for m in targets(call):
+            try:
+                await m.screen.open_system_settings()
+            except ScreenError as err:
+                raise HomeAssistantError(str(err)) from err
+
     async def install(call: ServiceCall) -> None:
         for m in targets(call):
             try:
-                await m.screen.install_pipup()
+                await m.screen.install_pipup(m.microphone_origin)
             except ScreenError as err:
                 raise HomeAssistantError(str(err)) from err
             await m.async_show(force=True)
@@ -137,13 +163,27 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.services.async_register(DOMAIN, "show", show, schema=TARGET_SCHEMA)
     hass.services.async_register(DOMAIN, "dismiss", dismiss, schema=DISMISS_SCHEMA)
     hass.services.async_register(DOMAIN, "restart_pipup", restart, schema=TARGET_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, "open_pipup_notification_settings", open_pipup_notification_settings, schema=TARGET_SCHEMA
+    )
+    hass.services.async_register(DOMAIN, "open_pipup_app_settings", open_pipup_app_settings, schema=TARGET_SCHEMA)
+    hass.services.async_register(DOMAIN, "open_system_settings", open_system_settings, schema=TARGET_SCHEMA)
     hass.services.async_register(DOMAIN, "install_pipup", install, schema=TARGET_SCHEMA)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     mgr = ScreenManager(hass, entry)
+    try:
+        if await mgr.screen.pipup_installed_version() != PIPUP_VERSION:
+            await mgr.screen.install_pipup(mgr.microphone_origin)
+        else:
+            await mgr.screen.ensure_pipup_permissions()
+    except ScreenError as err:
+        raise ConfigEntryNotReady(f"Couldn't install Arcane PiPup: {err}") from err
     hass.data[DOMAIN][entry.entry_id] = mgr
+    for other in hass.data[DOMAIN].values():
+        other.push()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await mgr.async_start()
     entry.async_on_unload(entry.add_update_listener(_reload))
@@ -159,6 +199,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     mgr: ScreenManager | None = hass.data[DOMAIN].pop(entry.entry_id, None)
     if mgr:
         await mgr.async_stop()
+        for other in hass.data[DOMAIN].values():
+            other.push()
     return ok
 
 

@@ -56,6 +56,24 @@ restart_pipup:
       selector:
         config_entry:
           integration: arcane_screen
+open_pipup_notification_settings:
+  fields:
+    screen:
+      selector:
+        config_entry:
+          integration: arcane_screen
+open_pipup_app_settings:
+  fields:
+    screen:
+      selector:
+        config_entry:
+          integration: arcane_screen
+open_system_settings:
+  fields:
+    screen:
+      selector:
+        config_entry:
+          integration: arcane_screen
 install_pipup:
   fields:
     screen:
