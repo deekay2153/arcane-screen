@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "arcane_screen"
-VERSION = "2026.12.1b3"
+VERSION = "2026.12.1"
 
 # Pinned PiPup build with the dashboard launcher and repeating incoming-call chimes.
 # mhoogenbosch/PiPup is MIT for its own changes; see README "Credits".
@@ -38,6 +38,9 @@ OPT_CHIP_ICONS = "chip_icons"
 OPT_BUTTONS = "buttons"
 OPT_BUTTON_NAMES = "button_names"
 OPT_BUTTON_ICONS = "button_icons"
+OPT_SCRIPT_INSTANCES = "script_instances"  # additional script occurrences that may repeat the same entity
+OPT_SCRIPT_DATA_INSTANCES = "script_data_instances"  # script variables keyed by configured item instance
+OPT_ITEM_ORDER = "item_order"  # explicit item ordering by main/page section
 OPT_BUTTONS_WHEN = "buttons_when"   # optional on/off entity: buttons only while it is on (e.g. babysitter mode)
 OPT_CALL = "call_entity"            # optional entity that is busy while the intercom is ringing / in a call
 OPT_RESTART_TIME = "restart_time"

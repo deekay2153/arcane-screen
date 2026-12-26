@@ -58,6 +58,9 @@ from .const import (
     OPT_BUTTON_NAMES,
     OPT_BUTTON_ICONS,
     OPT_BROADCAST_URL,
+    OPT_SCRIPT_INSTANCES,
+    OPT_SCRIPT_DATA_INSTANCES,
+    OPT_ITEM_ORDER,
     OPT_SCREEN_MODE,
     OPT_DASHBOARD_PATH,
     OPT_PAGES,
@@ -178,6 +181,73 @@ class ScreenManager:
     def buttons(self) -> list[str]:
         return list(self.opts.get(OPT_BUTTONS, []))[:MAX_BUTTONS]
 
+    def _script_instances(self) -> list[dict[str, Any]]:
+        return [
+            item for item in (self.opts.get(OPT_SCRIPT_INSTANCES) or [])
+            if isinstance(item, dict) and isinstance(item.get("entity_id"), str) and item["entity_id"].startswith("script.")
+        ]
+
+    def _items(
+        self,
+        entities: list[str],
+        scope: str,
+        *,
+        page_id: str = "",
+        names: list[str] | None = None,
+        icons: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        prefix = f"page:{page_id}" if page_id else "main"
+        occurrences: dict[str, int] = {}
+        items = []
+        for index, entity_id in enumerate(entities):
+            occurrences[entity_id] = occurrences.get(entity_id, 0) + 1
+            items.append({
+                "entity_id": entity_id,
+                "key": f"{prefix}:{scope}:{index}",
+                "order_token": f"entity:{entity_id}:{occurrences[entity_id]}",
+                "name_override": names[index] if names and index < len(names) else "",
+                "icon_override": icons[index] if icons and index < len(icons) else "",
+            })
+        for instance in self._script_instances():
+            if instance.get("scope") != scope or (page_id and instance.get("page_id") != page_id) or (not page_id and instance.get("page_id")):
+                continue
+            items.append({
+                "entity_id": instance["entity_id"],
+                "key": f"instance:{instance.get('id', '')}",
+                "order_token": f"instance:{instance.get('id', '')}",
+                "name_override": str(instance.get("name") or ""),
+                "icon_override": str(instance.get("icon") or ""),
+            })
+        order_key = f"{scope}:{page_id}" if page_id else scope
+        section_orders = self.opts.get(OPT_ITEM_ORDER) or {}
+        order = section_orders.get(order_key, []) if isinstance(section_orders, dict) else []
+        if isinstance(order, list):
+            rank = {token: index for index, token in enumerate(order) if isinstance(token, str)}
+            fallback = len(rank)
+            items.sort(key=lambda item: rank.get(item["order_token"], fallback))
+        return items
+
+    def _script_variables(self, item: dict[str, Any]) -> dict[str, Any]:
+        per_instance = self.opts.get(OPT_SCRIPT_DATA_INSTANCES) or {}
+        if isinstance(per_instance, dict) and item.get("key") in per_instance:
+            value = per_instance[item["key"]]
+            return value if isinstance(value, dict) else {}
+        legacy = self.opts.get("script_data") or {}
+        value = legacy.get(item["entity_id"], {}) if isinstance(legacy, dict) else {}
+        return value if isinstance(value, dict) else {}
+
+    @property
+    def button_items(self) -> list[dict[str, Any]]:
+        names = self.opts.get(OPT_BUTTON_NAMES) or []
+        icons = self.opts.get(OPT_BUTTON_ICONS) or []
+        return self._items(self.buttons, "main_button", names=names, icons=icons)[:MAX_BUTTONS]
+
+    @property
+    def chip_items(self) -> list[dict[str, Any]]:
+        return self._items(
+            self.chips, "main_chip", names=self.opts.get(OPT_CHIP_NAMES) or [], icons=self.opts.get(OPT_CHIP_ICONS) or []
+        )[:MAX_CHIPS]
+
     @property
     def cameras(self) -> list[str]:
         return [str(e) for e in (self.opts.get(OPT_CAMERAS, []) or []) if isinstance(e, str) and e.startswith("camera.")]
@@ -192,17 +262,23 @@ class ScreenManager:
             if not p.get(OPT_PAGE_VISIBLE, True):
                 continue
             icon = str(p.get("icon") or "grid")
+            page_id = str(p.get("id") or f"legacy-page-{source_i}")
             out.append({
                 "key": source_i,
+                "id": page_id,
                 "name": str(p.get("name") or "Page"),
                 "icon": icon if icon in PAGE_ICONS else "grid",
-                "buttons": [str(e) for e in (p.get("buttons") or [])],
-                "button_names": [str(v) if v is not None else "" for v in (p.get("button_names") or [])],
-                "button_icons": [str(v) if v is not None else "" for v in (p.get("button_icons") or [])],
-                "tiles": [str(e) for e in (p.get("tiles") or [])],
+                "buttons": self._items(
+                    [str(e) for e in (p.get("buttons") or [])], "page_button", page_id=page_id,
+                    names=[str(v) if v is not None else "" for v in (p.get("button_names") or [])],
+                    icons=[str(v) if v is not None else "" for v in (p.get("button_icons") or [])],
+                ),
+                "tiles": self._items(
+                    [str(e) for e in (p.get("tiles") or [])], "page_tile", page_id=page_id,
+                    names=[str(v) if v is not None else "" for v in (p.get(OPT_PAGE_TILE_NAMES) or [])],
+                    icons=[str(v) if v is not None else "" for v in (p.get(OPT_PAGE_TILE_ICONS) or [])],
+                ),
                 "tile_columns": 4 if p.get("tile_columns") == 4 else 2,
-                OPT_PAGE_TILE_NAMES: [str(v) if v is not None else "" for v in (p.get(OPT_PAGE_TILE_NAMES) or [])],
-                OPT_PAGE_TILE_ICONS: [str(v) if v is not None else "" for v in (p.get(OPT_PAGE_TILE_ICONS) or [])],
                 "button_rows": p.get("button_rows") or [],
                 "button_row_headers": p.get("button_row_headers") or [],
                 "tile_rows": p.get("tile_rows") or [],
@@ -255,9 +331,9 @@ class ScreenManager:
             self.notices = {k: v for k, v in saved.items() if isinstance(v, dict)}
         if self.opts.get(OPT_ENERGY_DASHBOARD, False):
             await self._refresh_energy()
-        watched = set(self.chips) | set(self.buttons) | {"sun.sun"}
+        watched = {item["entity_id"] for item in self.chip_items + self.button_items} | {"sun.sun"}
         for p in self.pages:
-            watched |= set(p["buttons"]) | set(p["tiles"])
+            watched |= {item["entity_id"] for item in p["buttons"] + p["tiles"]}
         for k in (OPT_WEATHER, OPT_BUTTONS_WHEN, OPT_CALL):
             if self.opts.get(k):
                 watched.add(self.opts[k])
@@ -861,11 +937,10 @@ class ScreenManager:
             ),
             "chips": [
                 chip_for(
-                    self.hass.states.get(e), e, i, bool(self.opts.get(OPT_OPEN_ENTRANCES, False)),
-                    (self.opts.get(OPT_CHIP_NAMES) or [])[i] if i < len(self.opts.get(OPT_CHIP_NAMES) or []) else "",
-                    (self.opts.get(OPT_CHIP_ICONS) or [])[i] if i < len(self.opts.get(OPT_CHIP_ICONS) or []) else "",
+                    self.hass.states.get(item["entity_id"]), item["entity_id"], i,
+                    bool(self.opts.get(OPT_OPEN_ENTRANCES, False)), item["name_override"], item["icon_override"],
                     replace_text=True,
-                ) for i, e in enumerate(self.chips)
+                ) for i, item in enumerate(self.chip_items)
             ],
         }
         if wx := self._weather():
@@ -896,20 +971,13 @@ class ScreenManager:
             data["energy"] = energy
         when = self.opts.get(OPT_BUTTONS_WHEN)
         show_buttons = not when or (self.hass.states.get(when) and self.hass.states.get(when).state == "on")
-        if show_buttons and self.buttons:
-            names = self.opts.get(OPT_BUTTON_NAMES) or []
-            icons = self.opts.get(OPT_BUTTON_ICONS) or []
-            if not isinstance(names, list):
-                names = []
-            if not isinstance(icons, list):
-                icons = []
+        if show_buttons and self.button_items:
             data["buttons"] = [
                 button_for(
-                    self.hass.states.get(e), e, i,
-                    names[i] if i < len(names) and isinstance(names[i], str) else "",
-                    icons[i] if i < len(icons) and isinstance(icons[i], str) else "",
+                    self.hass.states.get(item["entity_id"]), item["entity_id"], i,
+                    item["name_override"], item["icon_override"],
                 )
-                for i, e in enumerate(self.buttons)
+                for i, item in enumerate(self.button_items)
             ]
         if pages := self.pages:
             entrances = bool(self.opts.get(OPT_OPEN_ENTRANCES, False))
@@ -921,18 +989,16 @@ class ScreenManager:
                     "icon": p["icon"],
                     "buttons": [
                         button_for(
-                            self.hass.states.get(e), e, i,
-                            p["button_names"][i] if i < len(p["button_names"]) else "",
-                            p["button_icons"][i] if i < len(p["button_icons"]) else "",
+                            self.hass.states.get(item["entity_id"]), item["entity_id"], i,
+                            item["name_override"], item["icon_override"],
                         )
-                        for i, e in enumerate(p["buttons"])
+                        for i, item in enumerate(p["buttons"])
                     ],
                     "tiles": [
                         chip_for(
-                            self.hass.states.get(e), e, i, entrances,
-                            p[OPT_PAGE_TILE_NAMES][i] if i < len(p[OPT_PAGE_TILE_NAMES]) else "",
-                            p[OPT_PAGE_TILE_ICONS][i] if i < len(p[OPT_PAGE_TILE_ICONS]) else "",
-                        ) for i, e in enumerate(p["tiles"])
+                            self.hass.states.get(item["entity_id"]), item["entity_id"], i, entrances,
+                            item["name_override"], item["icon_override"],
+                        ) for i, item in enumerate(p["tiles"])
                     ],
                     "button_rows": p["button_rows"],
                     "button_row_headers": p["button_row_headers"],
@@ -993,10 +1059,10 @@ class ScreenManager:
             if not 0 <= p < len(pages):
                 return False
             page = pages[p]
-        chips = page["tiles"] if page else self.chips
-        buttons = page["buttons"] if page else self.buttons
+        chips = page["tiles"] if page else self.chip_items
+        buttons = page["buttons"] if page else self.button_items
         if kind == "light" and 0 <= i < len(buttons):
-            eid = buttons[i]
+            eid = buttons[i]["entity_id"]
             if eid.split(".")[0] != "light":
                 return False
             when = self.opts.get(OPT_BUTTONS_WHEN)
@@ -1032,13 +1098,15 @@ class ScreenManager:
             await self.hass.services.async_call("light", "turn_on", data, blocking=False)
             return True
         if kind == "chip" and 0 <= i < len(chips):
-            eid = chips[i]
+            item = chips[i]
+            eid = item["entity_id"]
             allowed = {a["a"] for a in actions_for(self.hass.states.get(eid), eid, bool(self.opts.get(OPT_OPEN_ENTRANCES, False)))}
             act = body.get("a")
             if act not in allowed:
                 return False
         elif kind == "button" and 0 <= i < len(buttons):
-            eid = buttons[i]
+            item = buttons[i]
+            eid = item["entity_id"]
             domain = eid.split(".")[0]
             if domain in PRESS_DOMAINS:
                 act = "press"
@@ -1053,7 +1121,7 @@ class ScreenManager:
         else:
             return False
         if act == "press" and eid.split(".")[0] == "script":
-            extra = (self.opts.get("script_data") or {}).get(eid, {})
+            extra = self._script_variables(item)
             await call_action(
                 self.hass,
                 eid,

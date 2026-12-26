@@ -64,22 +64,22 @@ Built and tested on a **Hikvision DS-KH9510 indoor station** (Android 10, 1024×
 | Calendars | One or more calendars for "Up next" (next 7 days). |
 | Cameras | Optional list of camera entities. When configured, a camera button opens a page with four live camera previews at a time. Swipe or use the arrows to move between groups; tap a camera to enlarge it, then tap it again to return to the grid. |
 | Enable Energy dashboard page | Adds an Energy button to the main screen. Swipe through the electricity flow and hourly chart, live rates and battery state of charge/capacity, and separate hourly water and gas pages. It uses the sources configured in Home Assistant's Energy dashboard, including battery flows to and from the grid. |
-| Screen to display | Choose the Arcane Screen UI or a Home Assistant dashboard on this device. For Home Assistant, set its route below, for example `/lovelace/0` or `/dashboard-energy/energy`. |
-| Home Assistant dashboard path | The route for the dashboard view on the configured Home Assistant server. If HA requires authentication, PiPup shows HA's own sign-in page; sign in on the device. Arcane Screen does not store HA usernames, passwords, or access tokens. The WebView session may need signing in again if HA expires it. |
-| Voice broadcast | Optional. Enter an HTTPS Home Assistant URL in Main screen options to enable it. When another Arcane Screen is configured, the Main screen shows a microphone button. Select recipients, choose 1–5 plays (defaults to 1 and remembers your last choice), record up to 60 seconds, then press Send. |
-| Screen calls | Optional. Configure the HTTPS Home Assistant origin on both screens. The phone button opens a live call; the called screen rings every five seconds until answered or declined, and a decline plays a tone on the caller screen. |
+| Screen to display (General settings) | Choose Arcane Screen or a Home Assistant dashboard. Home Assistant mode opens the dashboard route below in PiPup's WebView; sign in on the screen if Home Assistant asks. |
+| Home Assistant dashboard path (General settings) | The route used in Home Assistant mode, for example `/lovelace/0` or `/dashboard-energy/energy`. Arcane Screen does not store HA credentials; the WebView may need signing in again if HA expires its session. |
+| Voice broadcast (General settings) | Optional. Enter an HTTPS Home Assistant URL to enable the microphone button. Select screens, choose 1 to 5 plays (defaults to 1 and remembers your last choice), record up to 60 seconds, then press Send. |
+| Screen calls (General settings) | Optional. Configure the HTTPS Home Assistant origin on both screens. The phone button opens a live call; the called screen rings every five seconds until answered or declined, and a decline plays a tone on the caller screen. |
 | Chips | Up to 8 entities along the bottom. The symbol and tint show the state. A tap opens a card with the state and, where it makes sense, buttons (on/off, open/close, run). |
 | Big buttons | Up to 6 entities from any domain, shown in place of the week forecast. The Main screen uses its fixed two-column layout. Long-press a light button to open brightness, color-temperature, and color controls supported by that light. |
 | Show big buttons only while… | Optional on/off entity, for example a "babysitter mode" helper, so the buttons only appear when you want them. |
-| Intercom call entity | Optional. While its state isn't idle/off, the dashboard steps aside, and it comes back 5 seconds after the call ends. For Hikvision, use a call-state sensor from a Hikvision intercom integration. |
-| 24-hour clock | |
-| Let chips open gates, garage doors and doors | Off by default: covers that are a gate, garage door or door show their state but have no Open/Close buttons. See *Who can control what* below before turning it on. |
-| Come back after (minutes) | The exit button hides the dashboard; it returns by itself after this long. |
-| Restart PiPup nightly / restart time | Optional nightly restart, enabled by default at 03:30. Skipped if a call is in progress. |
-| Automatically trim PiPup memory when needed | Enabled by default. Every 10 minutes, Android is asked to trim PiPup without restarting it if PiPup reaches 256 MB PSS or device RAM available falls to 512 MB or less. Skipped during a call and limited to once every 30 minutes. |
-| Width / height | The screen's size (default 1024×600). The page is designed for 1024×600. |
+| Intercom call entity (General settings) | Optional. While its state is not idle/off, the dashboard steps aside, and it comes back 5 seconds after the call ends. For Hikvision, use a call-state sensor from a Hikvision intercom integration. |
+| 24-hour clock (General settings) | Shows the time in 24-hour format instead of AM/PM. |
+| Let chips open gates, garage doors and doors (General settings) | Off by default: these covers show state but have no Open/Close controls. See *Who can control what* before enabling. |
+| Come back after (minutes) (General settings) | The exit button hides the dashboard; it returns by itself after this long. |
+| Restart PiPup nightly / restart time (General settings) | Optional nightly restart, enabled by default at 03:30. Skipped if a call is in progress. |
+| Automatically trim PiPup memory when needed (General settings) | Enabled by default. Android is asked to trim PiPup without restarting it when PiPup reaches 256 MB PSS or available device RAM falls to 512 MB or less. Skipped during calls and limited to once every 30 minutes. |
+| Width / height (General settings) | The screen size in pixels (default 1024 x 600). |
 
-The options open on a small menu: **Main screen** holds everything above, **Pages** holds the extra screens below.
+Options are grouped into **Main screen** for displayed content, **General settings** for device behavior, and **Pages** for extra screens. Each menu item and form includes a short description.
 
 Home Assistant dashboards use the same PiPup WebView as Arcane Screen. A simple dashboard may work well, while dashboards with many cards or heavy custom cards can be slower on intercom hardware. The dashboard route is local to the configured Home Assistant URL; credentials are handled by Home Assistant's regular login page, not by an integration password field.
 
@@ -104,15 +104,17 @@ The same rules as the chips apply: locks and alarms stay view-only, and gates, g
 
 The **Customize main chips** option lets you set the displayed name and icon for each chip along the bottom of the Main screen. The **Customize main and page buttons** option lists big buttons together. Select an item, enter a label such as “Sweep upstairs,” and choose an icon from the expanded list. Leave its name empty and choose **Default** to restore the entity's normal display. The **Customize page entities and sensors** option does the same for tiles on pages. These only change how items look; their actions and script data stay the same.
 
+Use **Arrange item order** to move a chip, big button, page button, or page entity/sensor to a chosen position within its section. Position 1 is first.
+
 ### Voice broadcast
 
-First, open Arcane Screen options → **Main screen** and enter **HTTPS Home Assistant URL for voice broadcast and calls**. Use the root origin the screen can reach, such as `https://homeassistant.example.com:8123` (no path). Leave it blank to hide the broadcast and call buttons. A valid HTTPS URL is required because Android WebView only grants microphone capture to a secure page origin; when configured, Arcane loads the dashboard from this same URL so it matches PiPup's microphone allow-list. If you have an older entry whose screen URL is already HTTPS, it is prefilled automatically.
+First, open Arcane Screen options → **General settings** and enter **HTTPS Home Assistant URL for voice broadcast and calls**. Use the root origin the screen can reach, such as `https://homeassistant.example.com:8123` (no path). Leave it blank to hide the broadcast and call buttons. A valid HTTPS URL is required because Android WebView only grants microphone capture to a secure page origin; when configured, Arcane loads the dashboard from this same URL so it matches PiPup's microphone allow-list. If you have an older entry whose screen URL is already HTTPS, it is prefilled automatically.
 
 Tap the microphone button, select one or more other configured screens, choose how many times the clip should play, then press **Record voice**, **Stop**, and **Send**. After sending, press **Send again** to replay the same clip without recording it again. Repeat choices from 1 to 5 are saved on that screen; the next broadcast starts with the last value you chose. Each selected screen waits for one playback to finish before the next repeat. The clip is limited to 60 seconds and 8 MB, held temporarily by Home Assistant, and served only to devices on the local network through a random, short-lived URL.
 
 Cross-screen swiping lets you move between configured devices from the Main screen; the active screen name appears above the clock. After 90 seconds without interaction, it returns to the screen where you started. The pinned PiPup build is based on upstream `1.3.0` and reports `1.3.0-arcane6`; it includes the dashboard launcher fix, a sound-only endpoint for repeating call chimes, and `MODIFY_AUDIO_SETTINGS` for WebView microphone capture. The launcher was verified on device 0.72. Use `arcane_screen.open_pipup_app_settings` to open PiPup's own status and permission screen. PiPup restricts WebView microphone access to the configured HTTPS origin. During install/update, Arcane Screen grants microphone access and its Android audio/overlay permissions over ADB; on Android 13 and newer it also grants notification permission. PiPup notification channels remain controlled in Android Settings. When switching to an APK with a lower Android versionCode, Arcane Screen first tries Android's downgrade install option; if Android rejects it, the integration uninstalls and reinstalls PiPup, then reapplies permissions.
 
-Each screen device includes a **PiPup diagnostics** sensor. Its state reports whether the installed APK and required permissions are OK; attributes show the installed/expected versions and microphone, audio-routing, overlay, and Android notification permission states. It refreshes every five minutes.
+Each screen device includes a **PiPup health summary**, an **Installed PiPup version** sensor, and separate sensors for microphone, overlay, audio-settings, and notification access. Permission sensors show Granted, Not granted, Not required, Unknown, or Unavailable. They share one ADB check and refresh every five minutes.
 
 Each screen also has a **PiPup memory** diagnostic sensor. Its value is PiPup's proportional set size (PSS) in MB; attributes include total and available device RAM, system-used percentage, and automatic trim status. It refreshes every five minutes. **Automatically trim PiPup memory when needed** asks Android to release app caches without restarting PiPup; the feature has a 30-minute cooldown and skips active calls. Android may reclaim some memory but does not guarantee that all memory is released. PiPup's current API has no cache-clear operation, and clearing a WebView cache would not reliably reclaim memory held by a running process.
 
@@ -126,9 +128,17 @@ Set **HTTPS Home Assistant URL for voice broadcast and calls** on both the calli
 
 ### Button rows and script data
 
-On the Main screen options, choose buttons from any domain. For a guided editor, open **Edit script variables**, select a script used by a big button, then add or edit variables as text, number, true/false, or JSON lists/objects. The Main screen's **Script data** JSON field remains available for full control and bulk edits. It accepts a JSON object keyed by script entity ID. Each value is passed as variables when that script button is tapped; Arcane Screen wraps it in Home Assistant's `variables` field automatically.
+On the Main screen options, choose buttons from any domain. Open **Edit script variables** to choose a configured script occurrence and paste its variables as YAML. You can also add another occurrence of the same script and place it as a main screen button, main chip, page button, or page entity. Each occurrence has independent variables, and its custom button or chip name is shown in the selector so you can tell them apart. Customize its name and icon from the matching button, chip, or page entity menu.
 
-For example, in **Edit script variables**, add `option` as Text with value `sweeping`, then add `segments` as JSON with value `[4, 5, 6, 2]`. Those become the `option` and `segments` template variables in the Home Assistant script.
+Paste the service-style `data:` block or just the variables. For example:
+
+```yaml
+data:
+  option: "sweeping_and_mopping"
+  segments: [4, 6, 5, 2, 1]
+```
+
+The values become the `option` and `segments` template variables in the Home Assistant script. Export/import includes each script occurrence and its independent variables.
 
 ```json
 {

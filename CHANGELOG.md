@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.1 (2026-12-26)
+
+- Added **General settings** for screen mode, dashboard URL, broadcast URL, clock, call state, entrance controls, return timing, dimensions, and PiPup maintenance. Added short descriptions to every options menu and form.
+- Added per-screen **Arcane Screen** or **Home Assistant dashboard** display mode. HA dashboards open in PiPup's WebView and use Home Assistant's own sign-in flow.
+- Replaced the Main screen's Script data text field with **Edit script variables**, which accepts YAML including Home Assistant's `data:` block. The same script can be added multiple times to main buttons, chips, page buttons, or page entities, each with its own variables and customized display name.
+- Added **Arrange item order** to set the position of Main screen buttons/chips and page buttons/entities within their section.
+- Split PiPup version and Android microphone, overlay, audio-settings, and notification checks into individually named diagnostic sensors. All diagnostics share one ADB check.
+- PiPup installation uses the pinned `1.3.0-arcane6` APK. When switching to an APK with a lower Android versionCode, installation first tries Android's downgrade option, then falls back to uninstall/reinstall and reapplies permissions.
+
 ## 2026.12.1b3 (pre-release)
 
 - Reverted PiPup to the exact patched APK from release `2026.12.0` and restored its reported version `1.3.0-arcane6`. The APK is checksum-pinned and has the same versionCode as that release.

@@ -40,13 +40,16 @@
     "step": {
       "init": {
         "title": "Arcane Screen options",
+        "description": "Choose what appears on this screen, edit its pages and controls, or change general device settings.",
         "menu_options": {
           "main": "Main screen (weather, calendars, chips, buttons, …)",
+          "general": "General settings",
           "pages": "Pages (the row of buttons above the chips)",
           "button_display": "Customize main and page buttons",
           "chip_display": "Customize main chips",
           "tile_display": "Customize page entities and sensors",
           "script_data_ui": "Edit script variables",
+          "reorder_items": "Arrange item order",
           "page_layout": "Customize page rows and headers",
           "copy_config": "Export / import configuration"
         }
@@ -56,6 +59,24 @@
         "description": "Each page is a button in a row above the chips. Tapping it opens a clean screen with its own buttons and entities. Pick a page to change, or add a new one (up to 8).",
         "data": {
           "page": "Page"
+        }
+      },
+      "general": {
+        "title": "General screen settings",
+        "description": "Set how the screen opens, voice and call access, clock and door controls, and PiPup maintenance. Home Assistant dashboard mode loads the dashboard path below inside PiPup; Arcane Screen mode shows the built-in dashboard.",
+        "data": {
+          "call_entity": "Intercom call entity (optional)",
+          "clock_24h": "24-hour clock",
+          "open_entrances": "Allow chip controls for gates, garage doors and doors",
+          "broadcast_url": "HTTPS Home Assistant URL for voice broadcast and calls (optional)",
+          "screen_mode": "Screen to display",
+          "dashboard_path": "Home Assistant dashboard path (used in Home Assistant mode)",
+          "return_minutes": "Return to the screen after this many minutes",
+          "restart_enabled": "Restart PiPup nightly",
+          "auto_memory_trim": "Automatically trim PiPup memory when needed",
+          "restart_time": "Nightly restart time (only used when enabled)",
+          "width": "Screen width in pixels",
+          "height": "Screen height in pixels"
         }
       },
       "copy_config": {
@@ -94,19 +115,29 @@
         "data": {"name": "Tile name", "icon": "Tile icon"}
       },
       "script_data_ui": {
-        "title": "Choose a script",
-        "description": "Choose a script used by a Main screen or page big button to add or edit variables in the UI. The Main screen's Script data JSON field remains available too.",
-        "data": {"script": "Script button"}
+        "title": "Edit script variables",
+        "description": "Choose a configured script occurrence to edit its variables, or add another occurrence of a script. Each occurrence keeps its own variables.",
+        "data": {"script": "Script occurrence"}
       },
-      "script_variables": {
+      "script_add": {
+        "title": "Add a script occurrence",
+        "description": "Choose where this script should appear. You can add the same script more than once and give each occurrence its own name, icon, and variables.",
+        "data": {"entity_id": "Script", "scope": "Show as", "page_id": "Page", "name": "Button or chip name", "icon": "Icon"}
+      },
+      "script_yaml": {
         "title": "Script variables: {script}",
-        "description": "Choose an existing variable to edit or delete, or add a new one.",
-        "data": {"variable": "Variable"}
+        "description": "Paste YAML in the Home Assistant service format using a data: block, or paste just the variables. Save an empty data block to clear the variables.",
+        "data": {"yaml": "Script data (YAML)"}
       },
-      "script_variable_edit": {
-        "title": "Edit script variable: {script}",
-        "description": "Text values are sent as strings. Use JSON type for lists and objects, such as [4, 5, 6].",
-        "data": {"key": "Variable name", "value_type": "Value type", "value": "Value", "delete": "Delete this variable"}
+      "reorder_items": {
+        "title": "Choose items to arrange",
+        "description": "Choose the main screen or page section whose item order you want to change.",
+        "data": {"section": "Section"}
+      },
+      "reorder_items_edit": {
+        "title": "Arrange items",
+        "description": "Choose an item and the position where it should appear. Position 1 is first.",
+        "data": {"item": "Item", "position": "Position"}
       },
       "page_layout": {
         "title": "Choose page rows to customize",
@@ -151,7 +182,7 @@
       },
       "main": {
         "title": "What the screen shows",
-        "description": "Choose Arcane's fast screen or a Home Assistant dashboard. The dashboard opens in PiPup's WebView; if Home Assistant asks you to sign in, sign in on the screen. Arcane Screen does not store Home Assistant login credentials. Use the dashboard's path, such as /lovelace/0. Use Customize big button names and icons to set a separate name and icon for each big button. Edit script variables from the options menu, or use the JSON field below.",
+        "description": "Choose the weather, calendar, camera and energy content for this screen, plus its main chips and big buttons. Use General settings to choose Arcane Screen or a Home Assistant dashboard and change device-wide behavior.",
         "data": {
           "weather": "Weather",
           "weather_hourly": "Hourly weather (optional, if your provider keeps hourly on a separate entity)",
@@ -160,20 +191,7 @@
           "energy_dashboard": "Enable Energy dashboard page",
           "chips": "Chips along the bottom (up to 8)",
           "buttons": "Big buttons (up to 6; replace the week forecast)",
-          "script_data": "Script data (JSON object keyed by script entity ID)",
-          "buttons_when": "Show the big buttons only while this is on (optional)",
-          "call_entity": "Intercom call entity (optional): the dashboard steps aside while it isn't idle",
-          "clock_24h": "24-hour clock",
-          "open_entrances": "Let chips open gates, garage doors and doors (anyone who can reach the screen's network could)",
-          "broadcast_url": "HTTPS Home Assistant URL for voice broadcast and calls (optional)",
-          "screen_mode": "Screen to display",
-          "dashboard_path": "Home Assistant dashboard path",
-          "return_minutes": "Come back this many minutes after the exit button",
-          "restart_enabled": "Restart PiPup nightly",
-          "auto_memory_trim": "Automatically trim PiPup memory when needed",
-          "restart_time": "Nightly PiPup restart time (when enabled)",
-          "width": "Screen width (px)",
-          "height": "Screen height (px)"
+          "buttons_when": "Show the big buttons only while this is on (optional)"
         }
       }
     },
@@ -185,8 +203,8 @@
       "too_many_tiles": "Too many entities.",
       "invalid_broadcast_url": "Enter an HTTPS Home Assistant origin without a path, or leave it blank.",
       "invalid_dashboard_path": "Enter a local Home Assistant dashboard path such as /lovelace/0.",
-      "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7, row headers as a JSON list of strings, and script data as a JSON object.",
-      "invalid_script_variable": "Enter a variable name and a value that matches its selected type.",
+      "invalid_layout_or_script_data": "Enter row sizes as a JSON list of numbers from 1 to 7 and row headers as a JSON list of strings.",
+      "invalid_script_variable": "Select a valid script and placement. Check that the selected page exists and the placement has room.",
       "invalid_import": "That configuration JSON is invalid or contains unsupported options. Export it again from another Arcane Screen entry."
     }
   },
@@ -259,7 +277,7 @@
         }
       },
       "pipup_diagnostics": {
-        "name": "PiPup diagnostics",
+        "name": "PiPup health summary",
         "state": {
           "ok": "OK",
           "attention": "Attention needed",
@@ -267,8 +285,27 @@
           "unavailable": "Unavailable"
         }
       },
+      "pipup_installed_version": {
+        "name": "Installed PiPup version"
+      },
+      "pipup_microphone": {
+        "name": "PiPup microphone access",
+        "state": {"granted": "Granted", "not_granted": "Not granted", "not_required": "Not required", "unknown": "Unknown", "unavailable": "Unavailable"}
+      },
+      "pipup_overlay": {
+        "name": "PiPup overlay access",
+        "state": {"granted": "Granted", "not_granted": "Not granted", "not_required": "Not required", "unknown": "Unknown", "unavailable": "Unavailable"}
+      },
+      "pipup_audio_routing": {
+        "name": "PiPup audio settings access",
+        "state": {"granted": "Granted", "not_granted": "Not granted", "not_required": "Not required", "unknown": "Unknown", "unavailable": "Unavailable"}
+      },
+      "pipup_notifications": {
+        "name": "PiPup notification permission",
+        "state": {"granted": "Granted", "not_granted": "Not granted", "not_required": "Not required", "unknown": "Unknown", "unavailable": "Unavailable"}
+      },
       "pipup_memory": {
-        "name": "PiPup memory"
+        "name": "PiPup memory use"
       }
     }
   },
